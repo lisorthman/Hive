@@ -31,6 +31,17 @@ const userSchema = new mongoose.Schema({
         enum: ['active', 'suspended'],
         default: 'active'
     },
+    failedLoginAttempts: {
+    type: Number,
+    default: 0,
+    select: false
+},
+
+loginLockedUntil: {
+    type: Date,
+    default: null,
+    select: false
+},
     createdAt: {
         type: Date,
         default: Date.now
