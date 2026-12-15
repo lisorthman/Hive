@@ -4,7 +4,6 @@ import {
     Plus,
     Calendar,
     Users,
-    TrendingUp,
     Star,
     LogOut,
     Bell,
