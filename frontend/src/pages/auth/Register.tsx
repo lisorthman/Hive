@@ -9,7 +9,10 @@ import { Users, Building2, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { authService } from '../../lib/auth';
-import { validatePassword } from '../../lib/passwordValidation';
+import {
+    validatePassword,
+    PASSWORD_MIN_LENGTH
+} from '../../lib/passwordValidation';
 
 type Role = 'volunteer' | 'ngo';
 
@@ -168,7 +171,7 @@ export default function Register() {
                                 type="password"
                                 placeholder="••••••••"
                                 required
-                                minLength={8}
+                                minLength={PASSWORD_MIN_LENGTH}
                                 value={password}
                                 onChange={(e) => {
                                     setPassword(e.target.value);
@@ -178,7 +181,7 @@ export default function Register() {
                                 }}
                             />
                             <p className="text-[10px] text-hive-text-secondary px-1">
-                                At least 8 characters with one number.
+                               Use at least 15 characters (maximum 72 bytes). Avoid common passwords.
                             </p>
                             {passwordError && (
                                 <p className="text-[10px] text-rose-600 px-1 font-medium">{passwordError}</p>

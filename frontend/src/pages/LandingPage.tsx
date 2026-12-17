@@ -21,7 +21,7 @@ import {
 import { motion } from 'framer-motion';
 import { useEffect, useState, useMemo } from 'react';
 import { eventService } from '../lib/events';
-import { missionPath } from '../lib/missions';
+import { missionPath, type MissionType } from '../lib/missions';
 import { EmergencyBadge } from '../components/crisis/EmergencyBadge';
 
 type Mission = {
@@ -34,7 +34,7 @@ type Mission = {
     location?: { name?: string };
     missionMode?: string;
     crisis?: { urgencyLevel?: string };
-    missionType?: string;
+    missionType?: MissionType;
     capacity: number;
     volunteersJoined?: string[];
 };

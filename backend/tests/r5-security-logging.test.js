@@ -8,7 +8,9 @@
  * Uses Node's built-in test runner. No database is needed: SecurityEvent,
  * SecurityAlert, Notification and AuditLog run on an in-memory fake
  * (tests/helpers/fakeSecurityStore.js), User is stubbed, and the real
- * routes/middleware are mounted on a throwaway Express app.
+ * routes/middleware are mounted on a throwaway Express app. R1's rate limit and
+ * account lockout writes (MongoDB update pipelines) are simulated in memory, and
+ * the Have I Been Pwned lookup is stubbed so no network call is made.
  */
 process.env.JWT_SECRET = 'r5-test-secret';
 process.env.JWT_EXPIRE = '1h';
@@ -21,7 +23,14 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 
+// R1 registration checks passwords against Have I Been Pwned: no network in tests.
+// Must be stubbed before controllers/auth.js is loaded (it destructures the export).
+require('../utils/compromisedPassword').isCompromisedPassword = async () => false;
+
 const User = require('../models/User');
+const LoginRateLimit = require('../models/LoginRateLimit');
+const { MAX_FAILED_ATTEMPTS, LOCKOUT_DURATION_MS } = require('../utils/accountLockout');
+const { MAX_ATTEMPTS: RATE_LIMIT_MAX } = require('../middleware/loginRateLimit');
 const AuditLog = require('../models/AuditLog');
 const SecurityEvent = require('../models/SecurityEvent');
 const SecurityAlert = require('../models/SecurityAlert');
@@ -71,6 +80,42 @@ const users = {
 };
 const allUsers = () => Object.values(users);
 
+// In-memory stand-ins for R1's atomic MongoDB updates.
+const rateLimitHits = new Map();
+const resetR1State = () => {
+    rateLimitHits.clear();
+    for (const u of allUsers()) {
+        u.failedLoginAttempts = 0;
+        u.loginLockedUntil = null;
+    }
+};
+const fakeRateLimitUpdate = (filter) => queryOf(() => {
+    const ip = String(filter._id);
+    const attempts = rateLimitHits.get(ip) || [];
+    const allowed = attempts.length < RATE_LIMIT_MAX;
+    if (allowed) attempts.push(new Date());
+    rateLimitHits.set(ip, attempts);
+    return [{ _id: ip, attempts: attempts.slice(), allowed }];
+}, { single: true });
+// Same semantics as utils/accountLockout.js recordFailedLogin / resetFailedLoginAttempts.
+const fakeLockoutUpdate = (filter) => queryOf(() => {
+    const u = users[String(filter._id)];
+    const now = new Date();
+    if (!u || (u.loginLockedUntil && u.loginLockedUntil > now)) return [];
+    u.failedLoginAttempts = u.loginLockedUntil ? 1 : (u.failedLoginAttempts || 0) + 1;
+    u.loginLockedUntil = u.failedLoginAttempts >= MAX_FAILED_ATTEMPTS
+        ? new Date(now.getTime() + LOCKOUT_DURATION_MS)
+        : null;
+    return [u];
+}, { single: true });
+const fakeLockoutReset = async (filter) => {
+    const u = users[String(filter._id)];
+    if (!u) return { matchedCount: 0 };
+    u.failedLoginAttempts = 0;
+    u.loginLockedUntil = null;
+    return { matchedCount: 1 };
+};
+
 const tokenFor = (id) => `Bearer ${jwt.sign({ id }, process.env.JWT_SECRET)}`;
 
 const fake = createFakeSecurityStore();
@@ -99,7 +144,11 @@ let baseUrl;
 const originals = {};
 
 before(async () => {
-    for (const name of ['findById', 'findOne', 'find', 'create']) originals[name] = User[name];
+    for (const name of ['findById', 'findOne', 'find', 'create', 'findOneAndUpdate', 'updateOne']) originals[name] = User[name];
+    originals.rateLimitUpdate = LoginRateLimit.findOneAndUpdate;
+    User.findOneAndUpdate = fakeLockoutUpdate;
+    User.updateOne = fakeLockoutReset;
+    LoginRateLimit.findOneAndUpdate = fakeRateLimitUpdate;
     User.findById = (id) => queryOf(() => allUsers().filter((u) => u._id === String(id)), { single: true });
     User.findOne = (filter) => queryOf(() => allUsers().filter((u) => matches(u, filter)), { single: true });
     User.find = (filter) => queryOf(() => allUsers().filter((u) => matches(u, filter)));
@@ -123,6 +172,8 @@ before(async () => {
 after(async () => {
     await flush();
     server?.close();
+    LoginRateLimit.findOneAndUpdate = originals.rateLimitUpdate;
+    delete originals.rateLimitUpdate;
     for (const [name, fn] of Object.entries(originals)) User[name] = fn;
     fake.restore();
     securityLog._setClock(null);
@@ -131,6 +182,7 @@ after(async () => {
 beforeEach(async () => {
     await flush();
     fake.reset();
+    resetR1State();
 });
 
 const login = (email, password) => fetch(`${baseUrl}/api/auth/login`, {
@@ -185,11 +237,12 @@ describe('R5: authentication events are logged', () => {
         assert.equal(e.subject, 'email:nobody@example.com');
     });
 
-    test('missing credentials → login_failure (400)', async () => {
+    test('missing credentials → login_failure invalid_input (400)', async () => {
         const res = await login('alex@volunteer.com', '');
         assert.equal(res.status, 400);
         await settle();
-        assert.equal(lastEvent().reason, 'missing_credentials');
+        assert.equal(lastEvent().eventType, 'login_failure');
+        assert.equal(lastEvent().reason, 'invalid_input');
         assert.equal(lastEvent().statusCode, 400);
     });
 
@@ -266,7 +319,7 @@ describe('R5: authentication events are logged', () => {
     test('admin self-registration attempt is logged (severity high)', async () => {
         const res = await api('/api/auth/register', {
             method: 'POST',
-            body: { name: 'Mallory', email: 'mallory@example.com', password: 'abcdefg1', role: 'admin' }
+            body: { name: 'Mallory', email: 'mallory@example.com', password: 'Mallory-Registration-2026', role: 'admin' }
         });
         assert.equal(res.status, 201);
         await settle();
@@ -353,6 +406,31 @@ describe('R5: brute-force alerting', () => {
         assert.deepEqual(recipients, [IDS.admin1, IDS.admin2]);
         assert.ok(notifications().every((n) => n.type === 'security_alert'));
         assert.ok(ofType('security_alert_raised').length >= 1);
+    });
+
+    test('R1 lockout events (account_locked) are logged and count toward the alert', async () => {
+        await failLogins(MAX_FAILED_ATTEMPTS + 2, () => 'alex@volunteer.com');
+        const reasons = events()
+            .filter((e) => e.subject === `user:${IDS.alex}`)
+            .map((e) => `${e.eventType}:${e.reason}`);
+        assert.deepEqual(reasons, [
+            ...Array(MAX_FAILED_ATTEMPTS - 1).fill('login_failure:wrong_password'),
+            'account_locked:failed_attempt_threshold',
+            'account_locked:active_lockout',
+            'account_locked:active_lockout'
+        ]);
+        assert.ok(ofType('account_locked').every((e) => e.countsTowardAlert && e.severity === 'high'));
+    });
+
+    test('R1 IP rate limit (429) is logged as rate_limited and counted', async () => {
+        for (let i = 0; i <= RATE_LIMIT_MAX; i++) await login(`spray${i}@example.com`, 'wrong-password-1');
+        await settle();
+        const limited = ofType('rate_limited');
+        assert.equal(limited.length, 1);
+        assert.equal(limited[0].statusCode, 429);
+        assert.equal(limited[0].reason, 'ip_rate_limit_exceeded');
+        assert.equal(limited[0].countsTowardAlert, true);
+        assert.equal(alerts().filter((a) => a.kind === 'brute_force_ip').length, 1);
     });
 
     test('10 failures from one IP across different accounts → IP alert', async () => {
