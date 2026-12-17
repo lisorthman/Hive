@@ -20,6 +20,8 @@ delete process.env.SECURITY_LOG_RETENTION_DAYS;
 
 const { test, describe, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 
@@ -387,6 +389,31 @@ describe('R5: rejected uploads are logged', () => {
         assert.equal(e.eventType, 'upload_rejected');
         assert.equal(e.reason, 'invalid_file_type');
         assert.equal(e.userId, IDS.ngoVerified);
+    });
+
+    const uploadPhoto = (contents, type, fileName) => {
+        const form = new FormData();
+        form.append('photos', new Blob([contents], { type }), fileName);
+        return fetch(`${baseUrl}/api/impact-posts/upload-photos`, {
+            method: 'POST',
+            headers: { Authorization: tokenFor(IDS.ngoVerified) },
+            body: form
+        });
+    };
+
+    test('SVG impact photo (can carry script) → rejected and logged', async () => {
+        const res = await uploadPhoto('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'image/svg+xml', 'x.svg');
+        assert.equal(res.status, 400);
+        await settle();
+        assert.equal(lastEvent().details.declaredMimetype, 'image/svg+xml');
+    });
+
+    test('stored name ignores the client extension (evil.html → random .png)', async () => {
+        const res = await uploadPhoto('\x89PNG fake', 'image/png', 'evil.html');
+        assert.equal(res.status, 200);
+        const [url] = (await res.json()).data;
+        assert.match(url, /^\/uploads\/impact\/impact-[a-f0-9]{32}\.png$/);
+        fs.rmSync(path.join(__dirname, '..', url), { force: true });
     });
 });
 

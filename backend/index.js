@@ -19,6 +19,20 @@ if (process.env.TRUST_PROXY) {
     app.set('trust proxy', /^\d+$/.test(trust) ? Number(trust) : trust === 'true' ? 1 : trust);
 }
 
+// SAST/DAST quick wins (ZAP 10037, 10021, 90004): do not advertise the framework and
+// send basic security headers on every response. API responses are same-origin only;
+// public impact photos must stay loadable by the frontend (a different origin/site).
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+    res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'no-referrer',
+        'Cross-Origin-Resource-Policy': req.path.startsWith('/uploads/') ? 'cross-origin' : 'same-origin'
+    });
+    next();
+});
+
 // Body parser
 app.use(express.json());
 
@@ -66,6 +80,11 @@ app.use('/api/crisis', crisis);
 
 // Serve public uploads (impact story photos only). NGO documents are private.
 app.use('/uploads', require('./middleware/publicUploads'));
+
+// Unknown routes get a JSON 404 instead of Express's HTML page (ZAP 100001).
+app.use((req, res) => {
+    res.status(404).json({ success: false, error: 'Not found' });
+});
 
 const PORT = process.env.PORT || 5000;
 
