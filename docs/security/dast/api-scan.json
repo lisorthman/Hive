@@ -1,0 +1,1505 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.1",
+	"@generated": "Thu, 17 Dec 2026 14:38:21",
+	"created": "2026-12-17T14:38:21.276484487Z",
+	"insights":[
+		{
+			"level": "Medium",
+			"reason": "Exceeded High",
+			"site": "http://host.docker.internal:5001",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "80"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:5001",
+			"key": "insight.code.2xx",
+			"description": "Percentage of responses with status code 2xx",
+			"statistic": "19"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:5001",
+			"key": "insight.endpoint.ctype.application/json",
+			"description": "Percentage of endpoints with content type application/json",
+			"statistic": "51"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:5001",
+			"key": "insight.endpoint.ctype.text/html",
+			"description": "Percentage of endpoints with content type text/html",
+			"statistic": "48"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:5001",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "84"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:5001",
+			"key": "insight.endpoint.method.POST",
+			"description": "Percentage of endpoints with method POST",
+			"statistic": "15"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:5001",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "77"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:5001",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "1"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://host.docker.internal:5001",
+			"@host": "host.docker.internal",
+			"@port": "5001",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "90004",
+					"alertRef": "90004-1",
+					"alert": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+					"name": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>Cross-Origin-Resource-Policy header is an opt-in header designed to counter side-channels attacks like Spectre. Resource should be specifically set as shareable amongst different origins.</p>",
+					"instances":[ 
+						{
+							"id": "19",
+							"uri": "http://host.docker.internal:5001/api/auth/me",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/me",
+							"method": "GET",
+							"param": "Cross-Origin-Resource-Policy",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "143",
+							"uri": "http://host.docker.internal:5001/api/crisis/map",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/map",
+							"method": "GET",
+							"param": "Cross-Origin-Resource-Policy",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "149",
+							"uri": "http://host.docker.internal:5001/api/events/6b23f2c5eb67f6a73e5c08fc",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/events\/6b23f2c5eb67f6a73e5c08fc",
+							"method": "GET",
+							"param": "Cross-Origin-Resource-Policy",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "161",
+							"uri": "http://host.docker.internal:5001/api/impact-posts",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/impact-posts",
+							"method": "GET",
+							"param": "Cross-Origin-Resource-Policy",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "11",
+							"uri": "http://host.docker.internal:5001/api/auth/resend-verification",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/resend-verification ()({email})",
+							"method": "POST",
+							"param": "Cross-Origin-Resource-Policy",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that the application/web server sets the Cross-Origin-Resource-Policy header appropriately, and that it sets the Cross-Origin-Resource-Policy header to 'same-origin' for all web pages.</p><p>'same-site' is considered as less secured and should be avoided.</p><p>If resources must be shared, set the header to 'cross-origin'.</p><p>If possible, ensure that the end user uses a standards-compliant and modern web browser that supports the Cross-Origin-Resource-Policy header (https://caniuse.com/mdn-http_headers_cross-origin-resource-policy).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy</p>",
+					"cweid": "693",
+					"wascid": "14",
+					"sourceid": "9"
+				},
+				{
+					"pluginid": "10037",
+					"alertRef": "10037",
+					"alert": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)",
+					"name": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.</p>",
+					"instances":[ 
+						{
+							"id": "17",
+							"uri": "http://host.docker.internal:5001/api/auth/me",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/me",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						},
+						{
+							"id": "12",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email\/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						},
+						{
+							"id": "13",
+							"uri": "http://host.docker.internal:5001/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://host.docker.internal:5001/api/auth/register",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/register ()({name,email,password,role})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://host.docker.internal:5001/api/auth/resend-verification",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/resend-verification ()({email})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework/</p><p>https://www.troyhunt.com/shhh-dont-let-your-response-headers/</p>",
+					"cweid": "497",
+					"wascid": "13",
+					"sourceid": "9"
+				},
+				{
+					"pluginid": "100001",
+					"alertRef": "100001",
+					"alert": "Unexpected Content-Type was returned",
+					"name": "Unexpected Content-Type was returned",
+					"riskcode": "1",
+					"confidence": "3",
+					"riskdesc": "Low (High)",
+					"desc": "<p>A Content-Type of text/html was returned by the server.</p><p>This is not one of the types expected to be returned by an API.</p><p>Raised by the 'Alert on Unexpected Content Types' script</p>",
+					"instances":[ 
+						{
+							"id": "49",
+							"uri": "http://host.docker.internal:5001",
+							"nodeName": "http:\/\/host.docker.internal:5001",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1568",
+							"uri": "http://host.docker.internal:5001/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "25",
+							"uri": "http://host.docker.internal:5001/4104476794123330631",
+							"nodeName": "http:\/\/host.docker.internal:5001\/4104476794123330631",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "51",
+							"uri": "http://host.docker.internal:5001/api",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1570",
+							"uri": "http://host.docker.internal:5001/api/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "27",
+							"uri": "http://host.docker.internal:5001/api/8335395128911089850",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/8335395128911089850",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "64",
+							"uri": "http://host.docker.internal:5001/api/auth",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1584",
+							"uri": "http://host.docker.internal:5001/api/auth/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "31",
+							"uri": "http://host.docker.internal:5001/api/auth/198801126328770634",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/198801126328770634",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1860",
+							"uri": "http://host.docker.internal:5001/api/auth/actuator/health",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/actuator\/health",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "70",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1586",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "74",
+							"uri": "http://host.docker.internal:5001/api/comments",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1591",
+							"uri": "http://host.docker.internal:5001/api/comments/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "34",
+							"uri": "http://host.docker.internal:5001/api/comments/1467855066088311221",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/1467855066088311221",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "79",
+							"uri": "http://host.docker.internal:5001/api/comments/event",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/event",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1595",
+							"uri": "http://host.docker.internal:5001/api/comments/event/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/event\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "85",
+							"uri": "http://host.docker.internal:5001/api/crisis",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1599",
+							"uri": "http://host.docker.internal:5001/api/crisis/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "37",
+							"uri": "http://host.docker.internal:5001/api/crisis/3269567114813675485",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/3269567114813675485",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "90",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1603",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "39",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc/4513164385733929566",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc\/4513164385733929566",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "102",
+							"uri": "http://host.docker.internal:5001/api/ngos",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/ngos",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1609",
+							"uri": "http://host.docker.internal:5001/api/ngos/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/ngos\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "44",
+							"uri": "http://host.docker.internal:5001/api/ngos/6b23f2c5eb67f6a73e5c08de/1252871046787992808",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/ngos\/6b23f2c5eb67f6a73e5c08de\/1252871046787992808",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "107",
+							"uri": "http://host.docker.internal:5001/api/reviews",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1613",
+							"uri": "http://host.docker.internal:5001/api/reviews/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "46",
+							"uri": "http://host.docker.internal:5001/api/reviews/192158703706069047",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/192158703706069047",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "113",
+							"uri": "http://host.docker.internal:5001/api/reviews/event",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/event",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1617",
+							"uri": "http://host.docker.internal:5001/api/reviews/event/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/event\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1186",
+							"uri": "http://host.docker.internal:5001/computeMetadata/v1/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1176",
+							"uri": "http://host.docker.internal:5001/latest/meta-data/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1233",
+							"uri": "http://host.docker.internal:5001/metadata/instance",
+							"nodeName": "http:\/\/host.docker.internal:5001\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1241",
+							"uri": "http://host.docker.internal:5001/metadata/v1",
+							"nodeName": "http:\/\/host.docker.internal:5001\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1194",
+							"uri": "http://host.docker.internal:5001/opc/v1/instance/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1205",
+							"uri": "http://host.docker.internal:5001/opc/v2/instance/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1247",
+							"uri": "http://host.docker.internal:5001/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/host.docker.internal:5001\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						}
+					],
+					"count": "38",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "69"
+				},
+				{
+					"pluginid": "10021",
+					"alertRef": "10021",
+					"alert": "X-Content-Type-Options Header Missing",
+					"name": "X-Content-Type-Options Header Missing",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.</p>",
+					"instances":[ 
+						{
+							"id": "15",
+							"uri": "http://host.docker.internal:5001/api/auth/me",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/me",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "139",
+							"uri": "http://host.docker.internal:5001/api/crisis/map",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/map",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "146",
+							"uri": "http://host.docker.internal:5001/api/events/6b23f2c5eb67f6a73e5c08fc",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/events\/6b23f2c5eb67f6a73e5c08fc",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "151",
+							"uri": "http://host.docker.internal:5001/api/reviews/event/6b23f2c5eb67f6a73e5c08fc",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/event\/6b23f2c5eb67f6a73e5c08fc",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "6",
+							"uri": "http://host.docker.internal:5001/api/auth/resend-verification",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/resend-verification ()({email})",
+							"method": "POST",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.</p><p>If possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.</p>",
+					"otherinfo": "<p>This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.</p><p>At \"High\" threshold this scan rule will not alert on client or server error responses.</p>",
+					"reference": "<p>https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)</p><p>https://community.owasp.org/Security_Headers</p>",
+					"cweid": "693",
+					"wascid": "15",
+					"sourceid": "9"
+				},
+				{
+					"pluginid": "100000",
+					"alertRef": "100000-1",
+					"alert": "A Client Error response code was returned by the server",
+					"name": "A Client Error response code was returned by the server",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>A response code of 404 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
+					"instances":[ 
+						{
+							"id": "48",
+							"uri": "http://host.docker.internal:5001",
+							"nodeName": "http:\/\/host.docker.internal:5001",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1567",
+							"uri": "http://host.docker.internal:5001/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "24",
+							"uri": "http://host.docker.internal:5001/4104476794123330631",
+							"nodeName": "http:\/\/host.docker.internal:5001\/4104476794123330631",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "50",
+							"uri": "http://host.docker.internal:5001/api",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1569",
+							"uri": "http://host.docker.internal:5001/api/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "26",
+							"uri": "http://host.docker.internal:5001/api/8335395128911089850",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/8335395128911089850",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "55",
+							"uri": "http://host.docker.internal:5001/api/admin",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "1573",
+							"uri": "http://host.docker.internal:5001/api/admin/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "28",
+							"uri": "http://host.docker.internal:5001/api/admin/898333049970288094",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/898333049970288094",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "23",
+							"uri": "http://host.docker.internal:5001/api/admin/security-alerts?status=open",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/security-alerts (status)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "1574",
+							"uri": "http://host.docker.internal:5001/api/admin/security-alerts/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/security-alerts\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "60",
+							"uri": "http://host.docker.internal:5001/api/admin/security-events",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/security-events",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "21",
+							"uri": "http://host.docker.internal:5001/api/admin/security-events?type=login_failure&outcome=failure&ip=127.0.0.1&email=alex&limit=20",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/security-events (email,ip,limit,outcome,type)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "1577",
+							"uri": "http://host.docker.internal:5001/api/admin/security-events/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/security-events\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "29",
+							"uri": "http://host.docker.internal:5001/api/admin/security-events/3945120956874204747",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/security-events\/3945120956874204747",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "22",
+							"uri": "http://host.docker.internal:5001/api/admin/security-events/summary",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/security-events\/summary",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "1578",
+							"uri": "http://host.docker.internal:5001/api/admin/security-events/summary/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/security-events\/summary\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "20",
+							"uri": "http://host.docker.internal:5001/api/admin/stats",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/stats",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "1580",
+							"uri": "http://host.docker.internal:5001/api/admin/stats/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/admin\/stats\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "63",
+							"uri": "http://host.docker.internal:5001/api/auth",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1583",
+							"uri": "http://host.docker.internal:5001/api/auth/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "30",
+							"uri": "http://host.docker.internal:5001/api/auth/198801126328770634",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/198801126328770634",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1859",
+							"uri": "http://host.docker.internal:5001/api/auth/actuator/health",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/actuator\/health",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "69",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1585",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "32",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email/1105722347368769871",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email\/1105722347368769871",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "2",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email\/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "1588",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email\/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "73",
+							"uri": "http://host.docker.internal:5001/api/comments",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1590",
+							"uri": "http://host.docker.internal:5001/api/comments/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "33",
+							"uri": "http://host.docker.internal:5001/api/comments/1467855066088311221",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/1467855066088311221",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "78",
+							"uri": "http://host.docker.internal:5001/api/comments/event",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/event",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1594",
+							"uri": "http://host.docker.internal:5001/api/comments/event/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/event\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "35",
+							"uri": "http://host.docker.internal:5001/api/comments/event/3459546436666416756",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/comments\/event\/3459546436666416756",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "84",
+							"uri": "http://host.docker.internal:5001/api/crisis",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1598",
+							"uri": "http://host.docker.internal:5001/api/crisis/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "36",
+							"uri": "http://host.docker.internal:5001/api/crisis/3269567114813675485",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/3269567114813675485",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "89",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1602",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "38",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc/4513164385733929566",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc\/4513164385733929566",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc/summary",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc\/summary",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1605",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc/summary/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc\/summary\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "4",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc/updates",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc\/updates",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1604",
+							"uri": "http://host.docker.internal:5001/api/crisis/6b23f2c5eb67f6a73e5c08fc/updates/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/crisis\/6b23f2c5eb67f6a73e5c08fc\/updates\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "40",
+							"uri": "http://host.docker.internal:5001/api/events/6589808464957336844",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/events\/6589808464957336844",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "41",
+							"uri": "http://host.docker.internal:5001/api/impact-posts/7352187164464833257",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/impact-posts\/7352187164464833257",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "101",
+							"uri": "http://host.docker.internal:5001/api/ngos",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/ngos",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1608",
+							"uri": "http://host.docker.internal:5001/api/ngos/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/ngos\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "42",
+							"uri": "http://host.docker.internal:5001/api/ngos/1385634802544553496",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/ngos\/1385634802544553496",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "43",
+							"uri": "http://host.docker.internal:5001/api/ngos/6b23f2c5eb67f6a73e5c08de/1252871046787992808",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/ngos\/6b23f2c5eb67f6a73e5c08de\/1252871046787992808",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "106",
+							"uri": "http://host.docker.internal:5001/api/reviews",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1612",
+							"uri": "http://host.docker.internal:5001/api/reviews/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "45",
+							"uri": "http://host.docker.internal:5001/api/reviews/192158703706069047",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/192158703706069047",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "112",
+							"uri": "http://host.docker.internal:5001/api/reviews/event",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/event",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1616",
+							"uri": "http://host.docker.internal:5001/api/reviews/event/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/event\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "47",
+							"uri": "http://host.docker.internal:5001/api/reviews/event/7044979464027220942",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/reviews\/event\/7044979464027220942",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "0",
+							"uri": "http://host.docker.internal:5001/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "176",
+							"uri": "http://host.docker.internal:5001/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "429",
+							"otherinfo": ""
+						},
+						{
+							"id": "1562",
+							"uri": "http://host.docker.internal:5001/api/auth/login/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/login\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "429",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
+							"uri": "http://host.docker.internal:5001/api/auth/register",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/register ()({name,email,password,role})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "1561",
+							"uri": "http://host.docker.internal:5001/api/auth/register/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/register\/ ()({name,email,password,role})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "1833",
+							"uri": "http://host.docker.internal:5001/api/auth/resend-verification",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/resend-verification ()({email})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "1185",
+							"uri": "http://host.docker.internal:5001/computeMetadata/v1/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1175",
+							"uri": "http://host.docker.internal:5001/latest/meta-data/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1232",
+							"uri": "http://host.docker.internal:5001/metadata/instance",
+							"nodeName": "http:\/\/host.docker.internal:5001\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1240",
+							"uri": "http://host.docker.internal:5001/metadata/v1",
+							"nodeName": "http:\/\/host.docker.internal:5001\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1193",
+							"uri": "http://host.docker.internal:5001/opc/v1/instance/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1204",
+							"uri": "http://host.docker.internal:5001/opc/v2/instance/",
+							"nodeName": "http:\/\/host.docker.internal:5001\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1246",
+							"uri": "http://host.docker.internal:5001/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/host.docker.internal:5001\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						}
+					],
+					"count": "69",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "388",
+					"wascid": "20",
+					"sourceid": "69"
+				},
+				{
+					"pluginid": "10111",
+					"alertRef": "10111",
+					"alert": "Authentication Request Identified",
+					"name": "Authentication Request Identified",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
+					"instances":[ 
+						{
+							"id": "5",
+							"uri": "http://host.docker.internal:5001/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "email",
+							"attack": "",
+							"evidence": "password",
+							"otherinfo": "userParam=email\nuserValue=zaproxy@example.com\npasswordParam=password"
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>userParam=email</p><p>userValue=zaproxy@example.com</p><p>passwordParam=password</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-1",
+					"alert": "Non-Storable Content",
+					"name": "Non-Storable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
+					"instances":[ 
+						{
+							"id": "18",
+							"uri": "http://host.docker.internal:5001/api/auth/me",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/me",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						},
+						{
+							"id": "14",
+							"uri": "http://host.docker.internal:5001/api/auth/verify-email/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/verify-email\/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						},
+						{
+							"id": "16",
+							"uri": "http://host.docker.internal:5001/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://host.docker.internal:5001/api/auth/register",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/register ()({name,email,password,role})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://host.docker.internal:5001/api/auth/resend-verification",
+							"nodeName": "http:\/\/host.docker.internal:5001\/api\/auth\/resend-verification ()({email})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>The content may be marked as storable by ensuring that the following conditions are satisfied:</p><p>The request method must be understood by the cache and defined as being cacheable (\"GET\", \"HEAD\", and \"POST\" are currently defined as cacheable)</p><p>The response status code must be understood by the cache (one of the 1XX, 2XX, 3XX, 4XX, or 5XX response classes are generally understood)</p><p>The \"no-store\" cache directive must not appear in the request or response header fields</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"private\" response directive must not appear in the response</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"Authorization\" header field must not appear in the request, unless the response explicitly allows it (using one of the \"must-revalidate\", \"public\", or \"s-maxage\" Cache-Control response directives)</p><p>In addition to the conditions above, at least one of the following conditions must also be satisfied by the response:</p><p>It must contain an \"Expires\" header field</p><p>It must contain a \"max-age\" response directive</p><p>For \"shared\" caches such as \"proxy\" caches, it must contain a \"s-maxage\" response directive</p><p>It must contain a \"Cache Control Extension\" that allows it to be cached</p><p>It must have a status code that is defined as cacheable by default (200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "9"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}

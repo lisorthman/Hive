@@ -212,6 +212,8 @@ Control C5 for risk R5 (OWASP A09:2025 – Security Logging & Alerting Failures,
 
 CLI checks: `npm run security:verify` exits **0** (intact), **1** (tampered) or **2** (could not run).
 
+Security scans (Semgrep SAST, npm audit, OWASP ZAP DAST), their triage and before/after results: [`docs/security/SUMMARY.md`](docs/security/SUMMARY.md).
+
 Security events cannot be edited or deleted through the app: the model refuses every update/delete operation and there is no such API route. Records expire only through the `retention_ttl` index.
 
 | Env var (backend) | Default | Purpose |
