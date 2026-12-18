@@ -1,8 +1,7 @@
-import { API_URL, authService } from './auth';
+import { API_URL, apiFetch } from './session';
 
 const authHeaders = (): HeadersInit => ({
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${authService.getToken()}`
 });
 
 export type FeedScope = 'all' | 'my_missions' | 'saved';
@@ -35,7 +34,7 @@ export const impactFeedService = {
         if (params?.scope && params.scope !== 'all') search.set('scope', params.scope);
 
         const qs = search.toString();
-        const response = await fetch(`${API_URL}/impact-posts${qs ? `?${qs}` : ''}`, {
+        const response = await apiFetch(`${API_URL}/impact-posts${qs ? `?${qs}` : ''}`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -44,7 +43,7 @@ export const impactFeedService = {
     },
 
     async getSavedPosts() {
-        const response = await fetch(`${API_URL}/impact-posts/saved/list`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/saved/list`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -53,7 +52,7 @@ export const impactFeedService = {
     },
 
     async getTrending() {
-        const response = await fetch(`${API_URL}/impact-posts/trending`, { headers: authHeaders() });
+        const response = await apiFetch(`${API_URL}/impact-posts/trending`, { headers: authHeaders() });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Failed to fetch trending');
         return data.data;
@@ -63,7 +62,7 @@ export const impactFeedService = {
         const search = new URLSearchParams();
         if (params.eventId) search.set('eventId', params.eventId);
         if (params.eventInstanceId) search.set('eventInstanceId', params.eventInstanceId);
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_URL}/impact-posts/taggable-volunteers?${search.toString()}`,
             { headers: authHeaders() }
         );
@@ -73,7 +72,7 @@ export const impactFeedService = {
     },
 
     async generateDraftFromMission(eventId: string) {
-        const response = await fetch(`${API_URL}/impact-posts/draft-from-event/${eventId}`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/draft-from-event/${eventId}`, {
             method: 'POST',
             headers: authHeaders()
         });
@@ -85,9 +84,8 @@ export const impactFeedService = {
     async uploadPhotos(files: File[]) {
         const formData = new FormData();
         files.forEach((f) => formData.append('photos', f));
-        const response = await fetch(`${API_URL}/impact-posts/upload-photos`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/upload-photos`, {
             method: 'POST',
-            headers: { Authorization: `Bearer ${authService.getToken()}` },
             body: formData
         });
         const data = await response.json();
@@ -96,7 +94,7 @@ export const impactFeedService = {
     },
 
     async createPost(payload: any) {
-        const response = await fetch(`${API_URL}/impact-posts`, {
+        const response = await apiFetch(`${API_URL}/impact-posts`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify(payload)
@@ -117,7 +115,7 @@ export const impactFeedService = {
             taggedVolunteers?: string[];
         }
     ) {
-        const response = await fetch(`${API_URL}/impact-posts/${postId}`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/${postId}`, {
             method: 'PUT',
             headers: authHeaders(),
             body: JSON.stringify(payload)
@@ -128,7 +126,7 @@ export const impactFeedService = {
     },
 
     async likePost(postId: string) {
-        const response = await fetch(`${API_URL}/impact-posts/${postId}/like`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/${postId}/like`, {
             method: 'POST',
             headers: authHeaders()
         });
@@ -138,7 +136,7 @@ export const impactFeedService = {
     },
 
     async unlikePost(postId: string) {
-        const response = await fetch(`${API_URL}/impact-posts/${postId}/like`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/${postId}/like`, {
             method: 'DELETE',
             headers: authHeaders()
         });
@@ -148,7 +146,7 @@ export const impactFeedService = {
     },
 
     async saveImpactPost(postId: string) {
-        const response = await fetch(`${API_URL}/impact-posts/${postId}/save`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/${postId}/save`, {
             method: 'POST',
             headers: authHeaders()
         });
@@ -158,7 +156,7 @@ export const impactFeedService = {
     },
 
     async shareImpactPost(postId: string) {
-        const response = await fetch(`${API_URL}/impact-posts/${postId}/share`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/${postId}/share`, {
             method: 'POST',
             headers: authHeaders()
         });
@@ -168,7 +166,7 @@ export const impactFeedService = {
     },
 
     async addContribution(postId: string, text: string) {
-        const response = await fetch(`${API_URL}/impact-posts/${postId}/contributions`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/${postId}/contributions`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ text })
@@ -183,7 +181,7 @@ export const impactFeedService = {
         contributionId: string,
         status: 'approved' | 'rejected'
     ) {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_URL}/impact-posts/${postId}/contributions/${contributionId}`,
             {
                 method: 'PUT',
@@ -197,7 +195,7 @@ export const impactFeedService = {
     },
 
     async comment(postId: string, text: string, parentComment?: string) {
-        const response = await fetch(`${API_URL}/impact-comments`, {
+        const response = await apiFetch(`${API_URL}/impact-comments`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ postId, text, parentComment })
@@ -208,7 +206,7 @@ export const impactFeedService = {
     },
 
     async getComments(postId: string) {
-        const response = await fetch(`${API_URL}/impact-comments/post/${postId}`, {
+        const response = await apiFetch(`${API_URL}/impact-comments/post/${postId}`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -217,7 +215,7 @@ export const impactFeedService = {
     },
 
     async reportPost(postId: string, reason: string) {
-        const response = await fetch(`${API_URL}/impact-posts/${postId}/report`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/${postId}/report`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ reason })
@@ -227,7 +225,7 @@ export const impactFeedService = {
     },
 
     async reportComment(commentId: string, reason: string) {
-        const response = await fetch(`${API_URL}/impact-comments/${commentId}/report`, {
+        const response = await apiFetch(`${API_URL}/impact-comments/${commentId}/report`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ reason })
@@ -237,7 +235,7 @@ export const impactFeedService = {
     },
 
     async deletePost(postId: string) {
-        const response = await fetch(`${API_URL}/impact-posts/${postId}`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/${postId}`, {
             method: 'DELETE',
             headers: authHeaders()
         });
@@ -246,7 +244,7 @@ export const impactFeedService = {
     },
 
     async getVolunteerActivity(volunteerId: string) {
-        const response = await fetch(`${API_URL}/impact-posts/activity/${volunteerId}`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/activity/${volunteerId}`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -255,7 +253,7 @@ export const impactFeedService = {
     },
 
     async getOpenReports() {
-        const response = await fetch(`${API_URL}/impact-posts/reports/open`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/reports/open`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -264,7 +262,7 @@ export const impactFeedService = {
     },
 
     async resolveReport(reportId: string, status: 'resolved' | 'dismissed') {
-        const response = await fetch(`${API_URL}/impact-posts/reports/${reportId}`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/reports/${reportId}`, {
             method: 'PUT',
             headers: authHeaders(),
             body: JSON.stringify({ status })

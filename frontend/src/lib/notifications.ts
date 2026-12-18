@@ -1,23 +1,16 @@
-import { API_URL, authService } from './auth';
+import { API_URL, apiFetch } from './session';
 
 export const notificationService = {
     async getNotifications() {
-        const response = await fetch(`${API_URL}/notifications`, {
-            headers: {
-                'Authorization': `Bearer ${authService.getToken()}`
-            }
-        });
+        const response = await apiFetch(`${API_URL}/notifications`);
         const data = await response.json();
         if (!data.success) throw new Error(data.error);
         return data.data;
     },
 
     async markAsRead(id: string) {
-        const response = await fetch(`${API_URL}/notifications/${id}/read`, {
-            method: 'PUT',
-            headers: {
-                'Authorization': `Bearer ${authService.getToken()}`
-            }
+        const response = await apiFetch(`${API_URL}/notifications/${id}/read`, {
+            method: 'PUT'
         });
         const data = await response.json();
         if (!data.success) throw new Error(data.error);
@@ -25,11 +18,8 @@ export const notificationService = {
     },
 
     async markAllAsRead() {
-        const response = await fetch(`${API_URL}/notifications/read-all`, {
-            method: 'PUT',
-            headers: {
-                'Authorization': `Bearer ${authService.getToken()}`
-            }
+        const response = await apiFetch(`${API_URL}/notifications/read-all`, {
+            method: 'PUT'
         });
         const data = await response.json();
         if (!data.success) throw new Error(data.error);

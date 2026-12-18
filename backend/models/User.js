@@ -103,11 +103,15 @@ loginLockedUntil: {
             return this.role !== 'volunteer';
         }
     },
+    sessionVersion: { type: Number, default: 0 },
     emailVerificationToken: String,
     emailVerificationExpire: Date
 });
 
 userSchema.pre('save', function () {
+    if (!this.isNew && ['password', 'role', 'accountStatus'].some(field => this.isModified(field))) {
+        this.$inc('sessionVersion', 1);
+    }
     if (this.email) {
         this.email = this.email.trim().toLowerCase();
     }

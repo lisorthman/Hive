@@ -1,20 +1,19 @@
-import { API_URL, authService } from './auth';
+import { API_URL, apiFetch } from './session';
 
 const authHeaders = (): HeadersInit => ({
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${authService.getToken()}`
 });
 
 export const reviewService = {
     async getEventReviews(eventId: string) {
-        const response = await fetch(`${API_URL}/reviews/event/${eventId}`);
+        const response = await apiFetch(`${API_URL}/reviews/event/${eventId}`);
         const data = await response.json();
         if (!data.success) throw new Error(data.error);
         return data.data;
     },
 
     async getMyReview(eventId: string) {
-        const response = await fetch(`${API_URL}/reviews/event/${eventId}/mine`, {
+        const response = await apiFetch(`${API_URL}/reviews/event/${eventId}/mine`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -23,7 +22,7 @@ export const reviewService = {
     },
 
     async submitReview(eventId: string, rating: number, comment: string) {
-        const response = await fetch(`${API_URL}/reviews/event/${eventId}`, {
+        const response = await apiFetch(`${API_URL}/reviews/event/${eventId}`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ rating, comment })
@@ -34,7 +33,7 @@ export const reviewService = {
     },
 
     async getNGOSummary() {
-        const response = await fetch(`${API_URL}/reviews/ngo/summary`, {
+        const response = await apiFetch(`${API_URL}/reviews/ngo/summary`, {
             headers: authHeaders()
         });
         const data = await response.json();

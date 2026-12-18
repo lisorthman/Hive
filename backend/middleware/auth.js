@@ -1,52 +1,26 @@
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { readSession, touchAdminSession } = require('../utils/session');
 
-// Protect routes
 exports.protect = async (req, res, next) => {
-    let token;
-
-    if (
-        req.headers.authorization &&
-        req.headers.authorization.startsWith('Bearer')
-    ) {
-        // Set token from Bearer token in header
-        token = req.headers.authorization.split(' ')[1];
-    }
-
-    // Make sure token exists
-    if (!token) {
-        return res.status(401).json({
-            success: false,
-            error: 'Not authorized to access this route'
-        });
-    }
-
+    res.set('Cache-Control', 'no-store');
+    const unauthorized = () => res.status(401).json({ success: false, error: 'Please sign in again' });
     try {
-        // Verify token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        req.user = await User.findById(decoded.id);
-
-        if (!req.user) {
-            return res.status(401).json({
-                success: false,
-                error: 'Not authorized to access this route'
-            });
+        const session = readSession(req);
+        if (!session) return unauthorized();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('X-CSRF-Token') !== session.csrf) {
+            return res.status(403).json({ success: false, error: 'Invalid CSRF token' });
         }
-
-        if (req.user.accountStatus === 'suspended') {
-            return res.status(403).json({
-                success: false,
-                error: 'Your account has been suspended. Contact an administrator.'
-            });
+        const user = await User.findById(session.id);
+        if (!user || (user.sessionVersion ?? 0) !== session.version) return unauthorized();
+        if (user.accountStatus === 'suspended') {
+            return res.status(403).json({ success: false, error: 'Your account has been suspended.' });
         }
-
+        if (user.role === 'admin' && !await touchAdminSession(session.jti)) return unauthorized();
+        req.user = user;
+        req.sessionVersion = session.version;
         next();
     } catch (err) {
-        return res.status(401).json({
-            success: false,
-            error: 'Not authorized to access this route'
-        });
+        next(err);
     }
 };
 

@@ -10,9 +10,8 @@ interface ProtectedRouteProps {
 export const ProtectedRoute = ({ children, allowedRoles }: ProtectedRouteProps) => {
     const location = useLocation();
     const user = authService.getCurrentUser();
-    const token = authService.getToken();
 
-    if (!token || !user) {
+    if (!user) {
         // Redirect to login but save the current location they were trying to go to
         return <Navigate to="/login" state={{ from: location }} replace />;
     }
