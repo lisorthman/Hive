@@ -7,14 +7,14 @@
  * AuditLog models are stubbed, and the real routes/middleware are mounted on
  * a throwaway Express app.
  */
-process.env.JWT_SECRET = 'r2-test-secret';
+process.env.JWT_SECRET = require('node:crypto').randomBytes(32).toString('base64');
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const jwt = require('jsonwebtoken');
+const { issueSession, AdminSession } = require('../utils/session');
 
 const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
@@ -43,7 +43,14 @@ const users = {
 };
 
 const auditEntries = [];
-const tokenFor = (id) => `Bearer ${jwt.sign({ id }, process.env.JWT_SECRET)}`;
+const cookieFor = async (id) => {
+    const cookies = [];
+    await issueSession(users[id], {
+        set() {},
+        cookie(name, value) { cookies.push(name + '=' + value); }
+    });
+    return cookies.join('; ');
+};
 const countPrivateFiles = () => fs.readdirSync(NGO_DOCS_DIR).length;
 
 /** Mimic a Mongoose query: awaitable and supports .select(). */
@@ -59,6 +66,10 @@ const originals = {};
 before(async () => {
     fs.writeFileSync(path.join(NGO_DOCS_DIR, TEST_DOC), '%PDF-1.4 r2 test document');
 
+    originals.createSession = AdminSession.create;
+    originals.touchSession = AdminSession.findOneAndUpdate;
+    AdminSession.create = async (session) => session;
+    AdminSession.findOneAndUpdate = async () => ({});
     originals.findById = User.findById;
     originals.findOne = User.findOne;
     originals.auditCreate = AuditLog.create;
@@ -80,6 +91,8 @@ before(async () => {
 
 after(() => {
     server?.close();
+    AdminSession.create = originals.createSession;
+    AdminSession.findOneAndUpdate = originals.touchSession;
     User.findById = originals.findById;
     User.findOne = originals.findOne;
     AuditLog.create = originals.auditCreate;
@@ -89,7 +102,7 @@ after(() => {
 
 const getDocument = (ngoId, auth) =>
     fetch(`${baseUrl}/api/admin/ngos/${ngoId}/document`, {
-        headers: auth ? { Authorization: auth } : {}
+        headers: auth ? { Cookie: auth } : {}
     });
 
 const registerNgo = (contents, type, fileName = 'doc.pdf') => {
@@ -128,22 +141,22 @@ describe('R2: GET /api/admin/ngos/:id/document', () => {
     });
 
     test('invalid token → 401', async () => {
-        const res = await getDocument(IDS.ngo, 'Bearer not-a-real-token');
+        const res = await getDocument(IDS.ngo, '__Host-hive_session=invalid');
         assert.equal(res.status, 401);
     });
 
     test('NGO user (even the owner) → 403', async () => {
-        const res = await getDocument(IDS.ngo, tokenFor(IDS.ngo));
+        const res = await getDocument(IDS.ngo, await cookieFor(IDS.ngo));
         assert.equal(res.status, 403);
     });
 
     test('volunteer → 403', async () => {
-        const res = await getDocument(IDS.ngo, tokenFor(IDS.volunteer));
+        const res = await getDocument(IDS.ngo, await cookieFor(IDS.volunteer));
         assert.equal(res.status, 403);
     });
 
     test('admin → 200 with the PDF and safe headers', async () => {
-        const res = await getDocument(IDS.ngo, tokenFor(IDS.admin));
+        const res = await getDocument(IDS.ngo, await cookieFor(IDS.admin));
         assert.equal(res.status, 200);
         assert.equal(res.headers.get('content-type'), 'application/pdf');
         assert.equal(res.headers.get('cache-control'), 'no-store');
@@ -154,7 +167,7 @@ describe('R2: GET /api/admin/ngos/:id/document', () => {
 
     test('admin view is written to the audit log', async () => {
         auditEntries.length = 0;
-        await getDocument(IDS.ngo, tokenFor(IDS.admin));
+        await getDocument(IDS.ngo, await cookieFor(IDS.admin));
         assert.equal(auditEntries.length, 1);
         assert.equal(auditEntries[0].action, 'ngo_document_viewed');
         assert.equal(auditEntries[0].actorRole, 'admin');
@@ -162,17 +175,17 @@ describe('R2: GET /api/admin/ngos/:id/document', () => {
     });
 
     test('non-NGO account id → 404', async () => {
-        const res = await getDocument(IDS.volunteer, tokenFor(IDS.admin));
+        const res = await getDocument(IDS.volunteer, await cookieFor(IDS.admin));
         assert.equal(res.status, 404);
     });
 
     test('NGO whose file is missing → 404', async () => {
-        const res = await getDocument(IDS.ngoNoFile, tokenFor(IDS.admin));
+        const res = await getDocument(IDS.ngoNoFile, await cookieFor(IDS.admin));
         assert.equal(res.status, 404);
     });
 
     test('unknown id → 404', async () => {
-        const res = await getDocument('a0000000000000000000ffff', tokenFor(IDS.admin));
+        const res = await getDocument('a0000000000000000000ffff', await cookieFor(IDS.admin));
         assert.equal(res.status, 404);
     });
 });

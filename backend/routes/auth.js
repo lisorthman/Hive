@@ -2,6 +2,7 @@ const express = require('express');
 const {
     register,
     login,
+    logout,
     verifyEmail,
     resendVerification,
     getMe,
@@ -16,6 +17,7 @@ const {
 const router = express.Router();
 
 router.post('/register', upload.ngoDocument('verificationDocument'), register);
+router.post('/logout', protect, logout);
 router.post('/login', loginRateLimit, login);
 router.get('/verify-email/:token', verifyEmail);
 router.post('/resend-verification', resendVerification);

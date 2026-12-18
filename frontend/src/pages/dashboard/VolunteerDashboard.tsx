@@ -110,9 +110,13 @@ export default function VolunteerDashboard() {
         fetchData();
     }, []);
 
-    const handleLogout = () => {
-        authService.logout();
-        navigate('/login');
+    const handleLogout = async () => {
+        try {
+            await authService.logout();
+            navigate('/login');
+        } catch {
+            window.alert('Sign-out failed. Check your connection and try again.');
+        }
     };
 
     if (isLoading) {

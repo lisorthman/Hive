@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const { issueSession, clearCookies } = require('../utils/session');
 const User = require('../models/User');
 const {
     generateEmailVerificationToken,
@@ -144,7 +144,7 @@ try {
             });
         }
 
-        sendTokenResponse(user, 201, res);
+        await sendTokenResponse(user, 201, res);
     } catch (err) {
         console.error('Registration error:', err);
         if (err.code === 11000) {
@@ -322,7 +322,7 @@ exports.login = async (req, res) => {
             'authentication_successful', user, email
         );
 
-        sendTokenResponse(user, 200, res);
+        await sendTokenResponse(user, 200, res);
 
     } catch {
         flagAuthEvent(
@@ -516,14 +516,24 @@ exports.updateProfile = async (req, res) => {
     }
 };
 
-const sendTokenResponse = (user, statusCode, res) => {
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
-        expiresIn: process.env.JWT_EXPIRE
-    });
+exports.logout = async (req, res, next) => {
+    try {
+        const version = req.sessionVersion;
+        const filter = version === 0
+            ? { $or: [{ sessionVersion: 0 }, { sessionVersion: { $exists: false } }] }
+            : { sessionVersion: version };
+        await User.updateOne({ _id: req.user._id, ...filter }, { $inc: { sessionVersion: 1 } });
+        clearCookies(res);
+        res.status(200).json({ success: true });
+    } catch (err) {
+        next(err);
+    }
+};
 
+const sendTokenResponse = async (user, statusCode, res) => {
+    await issueSession(user, res);
     res.status(statusCode).json({
         success: true,
-        token,
         user: {
             id: user._id,
             name: user.name,

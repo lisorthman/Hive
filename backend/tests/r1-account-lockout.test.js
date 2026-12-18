@@ -34,6 +34,8 @@ const attemptLogin = async (password) => {
     const res = {
         statusCode: 200,
         body: null,
+        cookie() { return this; },
+        set() { return this; },
         status(code) {
             this.statusCode = code;
             return this;
@@ -58,7 +60,7 @@ describe('R1: Account lockout', () => {
 });
         await mongoose.connect(mongoServer.getUri());
 
-        process.env.JWT_SECRET = 'isolated-r1-test-secret';
+        process.env.JWT_SECRET = require('node:crypto').randomBytes(32).toString('base64');
         process.env.JWT_EXPIRE = '1h';
     });
 

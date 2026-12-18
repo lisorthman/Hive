@@ -1,14 +1,9 @@
-const API_URL = 'http://127.0.0.1:5001/api';
+import { API_URL, apiFetch } from './session';
 
 export const attendanceService = {
     async getEventAttendance(eventId: string) {
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/attendance/event/${eventId}`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
+            const response = await apiFetch(`${API_URL}/attendance/event/${eventId}`);
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Failed to fetch attendance');
             return data.data;
@@ -20,12 +15,10 @@ export const attendanceService = {
 
     async updateAttendanceManual(eventId: string, records: Array<{ volunteerId: string; status: string; hoursWorked: number }>) {
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/attendance/event/${eventId}/manual`, {
+            const response = await apiFetch(`${API_URL}/attendance/event/${eventId}/manual`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify({ records })
             });
@@ -40,12 +33,8 @@ export const attendanceService = {
 
     async generateCheckInCode(eventId: string) {
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/attendance/event/${eventId}/code`, {
-                method: 'PUT',
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
+            const response = await apiFetch(`${API_URL}/attendance/event/${eventId}/code`, {
+                method: 'PUT'
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Failed to generate check-in code');
@@ -57,10 +46,7 @@ export const attendanceService = {
     },
 
     async getMyAttendanceStatus(eventId: string) {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/attendance/event/${eventId}/my-status`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_URL}/attendance/event/${eventId}/my-status`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Failed to fetch attendance status');
         return data.data;
@@ -68,12 +54,10 @@ export const attendanceService = {
 
     async checkInVolunteer(eventId: string, code: string) {
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/attendance/event/${eventId}/check-in`, {
+            const response = await apiFetch(`${API_URL}/attendance/event/${eventId}/check-in`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify({ code })
             });
@@ -87,12 +71,10 @@ export const attendanceService = {
     },
 
     async rapidCheckIn(eventId: string) {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/attendance/event/${eventId}/rapid-check-in`, {
+        const response = await apiFetch(`${API_URL}/attendance/event/${eventId}/rapid-check-in`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`
             }
         });
         const data = await response.json();
@@ -102,12 +84,7 @@ export const attendanceService = {
 
     async getVolunteerStats() {
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/attendance/my-stats`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
+            const response = await apiFetch(`${API_URL}/attendance/my-stats`);
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Failed to fetch stats');
             return data.data;
@@ -119,12 +96,7 @@ export const attendanceService = {
 
     async getLeaderboard() {
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/attendance/leaderboard`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
+            const response = await apiFetch(`${API_URL}/attendance/leaderboard`);
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Failed to fetch leaderboard');
             return data.data;
@@ -135,10 +107,7 @@ export const attendanceService = {
     },
 
     async getVolunteerSummaryForOrg(volunteerId: string) {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/attendance/volunteer/${volunteerId}/summary`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_URL}/attendance/volunteer/${volunteerId}/summary`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Failed to fetch volunteer summary');
         return data.data;

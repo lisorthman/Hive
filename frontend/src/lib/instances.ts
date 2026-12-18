@@ -1,30 +1,25 @@
-const API_URL = 'http://127.0.0.1:5001/api';
+import { API_URL, apiFetch } from './session';
 
 export const instanceService = {
     async getInstance(id: string) {
-        const response = await fetch(`${API_URL}/instances/${id}`);
+        const response = await apiFetch(`${API_URL}/instances/${id}`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Failed to fetch mission date');
         return data.data;
     },
 
     async getParticipation(id: string) {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/instances/${id}/participation`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_URL}/instances/${id}/participation`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Failed to fetch participation');
         return data.data;
     },
 
     async joinInstance(id: string, shiftSlotId?: string) {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/instances/${id}/join`, {
+        const response = await apiFetch(`${API_URL}/instances/${id}/join`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`
             },
             body: JSON.stringify(shiftSlotId ? { shiftSlotId } : {})
         });
@@ -34,12 +29,10 @@ export const instanceService = {
     },
 
     async leaveInstance(id: string, shiftSlotId?: string) {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/instances/${id}/leave`, {
+        const response = await apiFetch(`${API_URL}/instances/${id}/leave`, {
             method: 'DELETE',
             headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`
             },
             body: JSON.stringify(shiftSlotId ? { shiftSlotId } : {})
         });
