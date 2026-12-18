@@ -9,11 +9,14 @@ const {
 } = require('../controllers/auth');
 const { protect } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+const {
+    loginRateLimit
+} = require('../middleware/loginRateLimit');
 
 const router = express.Router();
 
-router.post('/register', upload.single('verificationDocument'), register);
-router.post('/login', login);
+router.post('/register', upload.ngoDocument('verificationDocument'), register);
+router.post('/login', loginRateLimit, login);
 router.get('/verify-email/:token', verifyEmail);
 router.post('/resend-verification', resendVerification);
 router.get('/me', protect, getMe);

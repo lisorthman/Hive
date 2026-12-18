@@ -5,11 +5,40 @@ const {
     sendVerificationEmail
 } = require('../utils/emailVerification');
 const { validatePassword } = require('../utils/passwordValidation');
+const {
+    isCompromisedPassword
+} = require('../utils/compromisedPassword');
+const fs = require('fs');
+const {
+    flagAuthEvent
+} = require('../utils/authSecurityEvent');
+
+// An uploaded NGO document is only kept if it ends up linked to a new NGO account.
+// Failed or non-NGO registrations must not leave orphan files in private storage.
+const discardUploadUnlessSaved = (req, res) => {
+    if (!req.file) return;
+    res.on('finish', () => {
+        if (!req.file.saved) fs.unlink(req.file.path, () => {});
+    });
+};
+const bcrypt = require('bcryptjs');
+
+const {
+    isAccountLocked,
+    recordFailedLogin,
+    resetFailedLoginAttempts
+} = require('../utils/accountLockout');
+
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
+    'dummy-authentication-value',
+    10
+);
 
 // @desc    Register user
 // @route   POST /api/auth/register
 // @access  Public
 exports.register = async (req, res) => {
+    discardUploadUnlessSaved(req, res);
     try {
         const { name, password, role } = req.body;
         const email = (req.body.email || '').trim().toLowerCase();
@@ -36,7 +65,21 @@ exports.register = async (req, res) => {
                 error: 'An account with this email already exists. Please log in or use a different email.'
             });
         }
+try {
+    const compromised = await isCompromisedPassword(password);
 
+    if (compromised) {
+        return res.status(400).json({
+            success: false,
+            error: 'This password has appeared in a data breach. Please choose another password.'
+        });
+    }
+} catch {
+    return res.status(503).json({
+        success: false,
+        error: 'Password security verification is temporarily unavailable. Please try again later.'
+    });
+}
         const assignedRole = role === 'admin' ? 'volunteer' : role;
 
         let verificationDocument = '';
@@ -47,7 +90,8 @@ exports.register = async (req, res) => {
                     error: 'Please upload a verification document (PDF)'
                 });
             }
-            verificationDocument = `uploads/${req.file.filename}`;
+            // Store only the random file name. The file lives in private storage.
+            verificationDocument = req.file.filename;
         }
 
         const userPayload = {
@@ -66,6 +110,7 @@ exports.register = async (req, res) => {
         }
 
         const user = await User.create(userPayload);
+        if (assignedRole === 'ngo' && req.file) req.file.saved = true;
 
         if (assignedRole === 'volunteer') {
             const verificationLink = sendVerificationEmail({
@@ -104,27 +149,75 @@ exports.register = async (req, res) => {
 // @access  Public
 exports.login = async (req, res) => {
     try {
-        const email = (req.body.email || '').trim().toLowerCase();
-        const { password } = req.body;
+        const { email: rawEmail, password } = req.body || {};
 
-        if (!email || !password) {
+        if (
+            typeof rawEmail !== 'string' ||
+            typeof password !== 'string' ||
+            !rawEmail.trim() ||
+            !password ||
+            Buffer.byteLength(password, 'utf8') > 72
+        ) {
+            flagAuthEvent(
+                res, 'login_failure', 'failure',
+                'invalid_input', null, rawEmail
+            );
+
             return res.status(400).json({
                 success: false,
-                error: 'Please provide an email and password'
+                error: 'Please provide valid login credentials'
             });
         }
 
-        const user = await User.findOne({ email }).select('+password');
+        const email = rawEmail.trim().toLowerCase();
+
+        const user = await User.findOne({ email }).select(
+            '+password +failedLoginAttempts +loginLockedUntil'
+        );
+
+        const isMatch = user
+            ? await user.matchPassword(password)
+            : await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
 
         if (!user) {
+            flagAuthEvent(
+                res, 'login_failure', 'failure',
+                'unknown_account', null, email
+            );
+
             return res.status(401).json({
                 success: false,
                 error: 'Invalid credentials'
             });
         }
 
-        const isMatch = await user.matchPassword(password);
+        if (isAccountLocked(user)) {
+            flagAuthEvent(
+                res, 'account_locked', 'denied',
+                'active_lockout', user, email
+            );
+
+            return res.status(401).json({
+                success: false,
+                error: 'Invalid credentials'
+            });
+        }
+
         if (!isMatch) {
+            const updated = await recordFailedLogin(user._id);
+
+            if (!updated || isAccountLocked(updated)) {
+                flagAuthEvent(
+                    res, 'account_locked', 'denied',
+                    'failed_attempt_threshold', user, email
+                );
+            } else {
+                flagAuthEvent(
+                    res, 'login_failure', 'failure',
+                    'wrong_password', user, email
+                );
+            }
+
             return res.status(401).json({
                 success: false,
                 error: 'Invalid credentials'
@@ -132,6 +225,11 @@ exports.login = async (req, res) => {
         }
 
         if (user.accountStatus === 'suspended') {
+            flagAuthEvent(
+                res, 'login_denied', 'denied',
+                'account_suspended', user, email
+            );
+
             return res.status(403).json({
                 success: false,
                 error: 'Your account has been suspended. Contact an administrator.'
@@ -141,8 +239,16 @@ exports.login = async (req, res) => {
         if (user.role === 'volunteer' && !user.emailVerified) {
             if (!user.emailVerificationToken) {
                 user.emailVerified = true;
-                await user.save({ validateBeforeSave: false });
+
+                await user.save({
+                    validateBeforeSave: false
+                });
             } else {
+                flagAuthEvent(
+                    res, 'login_denied', 'denied',
+                    'email_not_verified', user, email
+                );
+
                 return res.status(403).json({
                     success: false,
                     error: 'Please verify your email before logging in. Check your inbox or resend the verification link.',
@@ -154,12 +260,23 @@ exports.login = async (req, res) => {
 
         if (user.role === 'ngo') {
             if (user.verificationStatus === 'pending') {
+                flagAuthEvent(
+                    res, 'login_denied', 'denied',
+                    'ngo_pending_verification', user, email
+                );
+
                 return res.status(403).json({
                     success: false,
                     error: 'Your account is pending verification. Please wait for admin approval.'
                 });
             }
+
             if (user.verificationStatus === 'rejected') {
+                flagAuthEvent(
+                    res, 'login_denied', 'denied',
+                    'ngo_rejected', user, email
+                );
+
                 return res.status(403).json({
                     success: false,
                     error: 'Your account application has been rejected. Please contact support.'
@@ -167,12 +284,41 @@ exports.login = async (req, res) => {
             }
         }
 
+        const resetSuccessful = await resetFailedLoginAttempts(
+            user._id,
+            user.password
+        );
+
+        if (!resetSuccessful) {
+            flagAuthEvent(
+                res, 'login_denied', 'denied',
+                'authentication_state_changed', user, email
+            );
+
+            return res.status(401).json({
+                success: false,
+                error: 'Invalid credentials'
+            });
+        }
+
+        flagAuthEvent(
+            res, 'login_success', 'success',
+            'authentication_successful', user, email
+        );
+
         sendTokenResponse(user, 200, res);
-    } catch (err) {
-        console.error('Login error:', err.message);
-        res.status(400).json({
+
+    } catch {
+        flagAuthEvent(
+            res, 'login_failure', 'failure',
+            'login_error'
+        );
+
+        console.error('Login processing failed');
+
+        return res.status(500).json({
             success: false,
-            error: err.message
+            error: 'Unable to process login. Please try again later.'
         });
     }
 };
@@ -260,7 +406,7 @@ exports.resendVerification = async (req, res) => {
 exports.getMe = async (req, res) => {
     try {
         const user = await User.findById(req.user.id).select(
-            '-password -emailVerificationToken -emailVerificationExpire'
+            '-password -emailVerificationToken -emailVerificationExpire -verificationDocument'
         );
         res.status(200).json({ success: true, data: user });
     } catch (err) {
@@ -292,7 +438,7 @@ exports.updateProfile = async (req, res) => {
         const user = await User.findByIdAndUpdate(req.user.id, updates, {
             new: true,
             runValidators: true
-        }).select('-password -emailVerificationToken -emailVerificationExpire');
+        }).select('-password -emailVerificationToken -emailVerificationExpire -verificationDocument');
 
         res.status(200).json({ success: true, data: user });
     } catch (err) {
