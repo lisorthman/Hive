@@ -11,8 +11,9 @@ connectDB();
 
 const app = express();
 
-// Body parser
-app.use(express.json());
+// Body parser with request size limits
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 // Enable CORS
 app.use(cors({
@@ -55,6 +56,10 @@ app.use('/api/crisis', crisis);
 
 // Serve public uploads (impact story photos only). NGO documents are private.
 app.use('/uploads', require('./middleware/publicUploads'));
+
+// Global error handler
+const { errorHandler } = require('./middleware/errorHandler');
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
