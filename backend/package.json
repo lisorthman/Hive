@@ -10,7 +10,8 @@
     "seed:demo": "node scripts/seedDemoData.js",
     "seed": "node scripts/seedAdmin.js && node scripts/seedDemoData.js",
     "migrate:ngo-docs": "node scripts/migrateNgoDocuments.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:r4": "node --test --experimental-test-isolation=none tests/r4-security-fixes.test.js"
   },
   "keywords": [],
   "author": "",
