@@ -1,0 +1,51 @@
+{
+  "total": 1006,
+  "counted": 992,
+  "byType": {
+    "access_denied:role_not_permitted": 751,
+    "rate_limited:ip_rate_limit_exceeded": 221,
+    "login_failure:unknown_account": 19,
+    "login_success:authentication_successful": 5,
+    "log_integrity_check:chain_intact": 3,
+    "security_alert_raised:brute_force_account": 2,
+    "log_integrity_failed:chain_tampered": 2,
+    "access_denied:nothing_to_see_here": 1,
+    "security_alert_raised:brute_force_ip": 1,
+    "security_alert_raised:log_integrity_failure": 1
+  },
+  "alerts": [
+    {
+      "kind": "brute_force_ip",
+      "key": "ip:127.0.0.1",
+      "severity": "high",
+      "message": "992 failed or refused authentication attempts for IP address 127.0.0.1 in 5 minutes",
+      "count": 992,
+      "status": "open"
+    },
+    {
+      "kind": "brute_force_account",
+      "key": "user:6b23f2c5eb67f6a73e5c08f1",
+      "severity": "high",
+      "message": "752 failed or refused authentication attempts for account alex@volunteer.com in 5 minutes",
+      "count": 752,
+      "status": "open"
+    },
+    {
+      "kind": "brute_force_account",
+      "key": "email:zaproxy@example.com",
+      "severity": "high",
+      "message": "123 failed or refused authentication attempts for account zaproxy@example.com in 5 minutes",
+      "count": 123,
+      "status": "open"
+    },
+    {
+      "kind": "log_integrity_failure",
+      "key": "chain:security_events",
+      "severity": "critical",
+      "message": "Security log integrity check failed: 1 issue(s), first at seq 500 (hash_mismatch)",
+      "count": 2,
+      "status": "open"
+    }
+  ],
+  "notifications": 4
+}

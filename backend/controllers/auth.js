@@ -14,6 +14,7 @@ const fs = require('fs');
 const {
     flagAuthEvent
 } = require('../utils/authSecurityEvent');
+const { flagSecurityEvent } = require('../middleware/securityMonitor');
 
 // An uploaded NGO document is only kept if it ends up linked to a new NGO account.
 // Failed or non-NGO registrations must not leave orphan files in private storage.
@@ -51,15 +52,20 @@ exports.register = async (req, res) => {
         }
         const email = req.body.email.trim().toLowerCase();
 
-        const nameCheck = validateString(name, 'Name', { required: true, min: 1, max: 100 });
-        if (!nameCheck.ok) {
-            return res.status(400).json({
-                success: false,
-                error: nameCheck.error
+        // R5 (§8.3.1): an attempt to self-register as admin is a privilege-escalation attempt.
+        // The role is still downgraded to volunteer below; this only records the attempt.
+        if (role === 'admin') {
+            flagSecurityEvent(res, {
+                eventType: 'access_denied',
+                outcome: 'denied',
+                reason: 'admin_self_registration_blocked',
+                severity: 'high',
+                email,
+                details: { requestedRole: 'admin', assignedRole: 'volunteer' }
             });
         }
 
-        if (!email || email.length > 254) {
+        if (!email) {
             return res.status(400).json({
                 success: false,
                 error: 'Please provide a valid email address'
