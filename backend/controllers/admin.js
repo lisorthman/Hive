@@ -3,6 +3,7 @@ const Event = require('../models/Event');
 const AuditLog = require('../models/AuditLog');
 const { recordAudit } = require('../utils/auditLog');
 const { resolveNgoDocumentPath, removeNgoDocument } = require('../utils/ngoDocuments');
+const { clampInt } = require('../utils/validation');
 
 // @desc    Get all NGOs (filtered by status query param optional)
 // @route   GET /api/admin/ngos
@@ -11,7 +12,10 @@ exports.getNGOs = async (req, res) => {
     try {
         const query = { role: 'ngo' };
         // If status is provided in query, filter by it
-        if (req.query.status) {
+        if (req.query.status !== undefined) {
+            if (typeof req.query.status !== 'string' || !['pending', 'verified', 'rejected'].includes(req.query.status)) {
+                return res.status(400).json({ success: false, error: 'Invalid status filter' });
+            }
             query.verificationStatus = req.query.status;
         }
 
@@ -177,13 +181,16 @@ exports.getAdminStats = async (req, res) => {
 // @access  Private/Admin
 exports.getAdminUsers = async (req, res) => {
     try {
-        const limit = Math.min(parseInt(req.query.limit, 10) || 100, 200);
+        const limit = clampInt(req.query.limit, { min: 1, max: 200, fallback: 100 });
         const role = req.query.role;
 
         const query = {
             $nor: [{ role: 'ngo', verificationStatus: 'pending' }]
         };
-        if (role) {
+        if (role !== undefined) {
+            if (typeof role !== 'string' || !['volunteer', 'ngo', 'admin'].includes(role)) {
+                return res.status(400).json({ success: false, error: 'Invalid role filter' });
+            }
             query.role = role;
         }
         const users = await User.find(query)
@@ -315,7 +322,7 @@ exports.removeUser = async (req, res) => {
 // @access  Private/Admin
 exports.getAuditLogs = async (req, res) => {
     try {
-        const limit = Math.min(parseInt(req.query.limit, 10) || 50, 200);
+        const limit = clampInt(req.query.limit, { min: 1, max: 200, fallback: 50 });
         const logs = await AuditLog.find()
             .sort('-createdAt')
             .limit(limit)

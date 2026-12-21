@@ -2,6 +2,8 @@ const Event = require('../models/Event');
 const EventComment = require('../models/EventComment');
 const Attendance = require('../models/Attendance');
 const { recordAudit } = require('../utils/auditLog');
+const { isValidObjectId, validateString } = require('../utils/validation');
+const { sendSafeError } = require('../middleware/errorHandler');
 
 const canParticipateInDiscussion = async (event, user) => {
     if (!user) return false;
@@ -56,6 +58,9 @@ const nestComments = (flatDocs) => {
 // @access  Public
 exports.getEventComments = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.eventId)) {
+            return res.status(400).json({ success: false, error: 'Invalid event ID' });
+        }
         const flat = await EventComment.find({ event: req.params.eventId })
             .populate({ path: 'author', select: 'name role' })
             .sort({ createdAt: 1 })
@@ -69,7 +74,7 @@ exports.getEventComments = async (req, res) => {
             data: threads
         });
     } catch (err) {
-        res.status(400).json({ success: false, error: err.message });
+        return sendSafeError(res, err, 500);
     }
 };
 
@@ -78,9 +83,18 @@ exports.getEventComments = async (req, res) => {
 // @access  Private (joined volunteer, host NGO, admin)
 exports.createEventComment = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.eventId)) {
+            return res.status(400).json({ success: false, error: 'Invalid event ID' });
+        }
+
         const { body, parentComment } = req.body;
-        if (!body || !body.trim()) {
-            return res.status(400).json({ success: false, error: 'Comment body is required' });
+        const bodyCheck = validateString(body, 'Comment body', { required: true, min: 1, max: 2000 });
+        if (!bodyCheck.ok) {
+            return res.status(400).json({ success: false, error: bodyCheck.error });
+        }
+
+        if (parentComment !== undefined && parentComment !== null && parentComment !== '' && !isValidObjectId(parentComment)) {
+            return res.status(400).json({ success: false, error: 'Invalid parent comment ID' });
         }
 
         const event = await Event.findById(req.params.eventId);
@@ -106,7 +120,7 @@ exports.createEventComment = async (req, res) => {
         const comment = await EventComment.create({
             event: req.params.eventId,
             author: req.user.id,
-            body: body.trim(),
+            body: bodyCheck.value,
             parentComment: parentComment || null
         });
 
@@ -117,7 +131,7 @@ exports.createEventComment = async (req, res) => {
 
         res.status(201).json({ success: true, data: populated });
     } catch (err) {
-        res.status(400).json({ success: false, error: err.message });
+        return sendSafeError(res, err, 500);
     }
 };
 
@@ -126,6 +140,9 @@ exports.createEventComment = async (req, res) => {
 // @access  Private (admin)
 exports.deleteEventComment = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.id)) {
+            return res.status(400).json({ success: false, error: 'Invalid comment ID' });
+        }
         const comment = await EventComment.findById(req.params.id);
         if (!comment) {
             return res.status(404).json({ success: false, error: 'Comment not found' });
@@ -155,6 +172,6 @@ exports.deleteEventComment = async (req, res) => {
 
         res.status(200).json({ success: true, data: {} });
     } catch (err) {
-        res.status(400).json({ success: false, error: err.message });
+        return sendSafeError(res, err, 500);
     }
 };

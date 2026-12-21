@@ -1,14 +1,8 @@
-import { API_URL } from './auth';
-
-const authHeader = (): HeadersInit => ({
-    Authorization: `Bearer ${localStorage.getItem('token') || ''}`
-});
+import { API_URL, apiFetch } from './session';
 
 export const reportService = {
     async downloadImpactReport(format: 'csv' | 'pdf') {
-        const response = await fetch(`${API_URL}/reports/impact?format=${format}`, {
-            headers: authHeader()
-        });
+        const response = await apiFetch(`${API_URL}/reports/impact?format=${format}`);
 
         if (!response.ok) {
             let message = 'Failed to download report';

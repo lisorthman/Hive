@@ -1,10 +1,12 @@
-const jwt = require('jsonwebtoken');
+const { issueSession, clearCookies } = require('../utils/session');
 const User = require('../models/User');
 const {
     generateEmailVerificationToken,
     sendVerificationEmail
 } = require('../utils/emailVerification');
 const { validatePassword } = require('../utils/passwordValidation');
+const { validateString } = require('../utils/validation');
+const { sendSafeError } = require('../middleware/errorHandler');
 const {
     isCompromisedPassword
 } = require('../utils/compromisedPassword');
@@ -41,8 +43,14 @@ const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
 exports.register = async (req, res) => {
     discardUploadUnlessSaved(req, res);
     try {
-        const { name, password, role } = req.body;
-        const email = (req.body.email || '').trim().toLowerCase();
+        const { name, password, role } = req.body || {};
+        if (typeof req.body?.email !== 'string') {
+            return res.status(400).json({
+                success: false,
+                error: 'Please provide a valid email address'
+            });
+        }
+        const email = req.body.email.trim().toLowerCase();
 
         // R5 (§8.3.1): an attempt to self-register as admin is a privilege-escalation attempt.
         // The role is still downgraded to volunteer below; this only records the attempt.
@@ -94,7 +102,7 @@ try {
         error: 'Password security verification is temporarily unavailable. Please try again later.'
     });
 }
-        const assignedRole = role === 'admin' ? 'volunteer' : role;
+        const assignedRole = role === 'ngo' ? 'ngo' : 'volunteer';
 
         let verificationDocument = '';
         if (assignedRole === 'ngo') {
@@ -109,7 +117,7 @@ try {
         }
 
         const userPayload = {
-            name,
+            name: nameCheck.value,
             email,
             password,
             role: assignedRole,
@@ -142,7 +150,7 @@ try {
             });
         }
 
-        sendTokenResponse(user, 201, res);
+        await sendTokenResponse(user, 201, res);
     } catch (err) {
         console.error('Registration error:', err);
         if (err.code === 11000) {
@@ -320,7 +328,7 @@ exports.login = async (req, res) => {
             'authentication_successful', user, email
         );
 
-        sendTokenResponse(user, 200, res);
+        await sendTokenResponse(user, 200, res);
 
     } catch {
         flagAuthEvent(
@@ -439,14 +447,68 @@ exports.updateProfile = async (req, res) => {
             if (req.body[key] !== undefined) updates[key] = req.body[key];
         }
 
-        if (updates.interests && !Array.isArray(updates.interests)) {
-            return res.status(400).json({ success: false, error: 'interests must be an array' });
+        if (updates.name !== undefined) {
+            const nameCheck = validateString(updates.name, 'Name', { required: true, min: 1, max: 100 });
+            if (!nameCheck.ok) return res.status(400).json({ success: false, error: nameCheck.error });
+            updates.name = nameCheck.value;
         }
-        if (updates.skills && !Array.isArray(updates.skills)) {
-            return res.status(400).json({ success: false, error: 'skills must be an array' });
+        if (updates.bio !== undefined) {
+            const bioCheck = validateString(updates.bio, 'Bio', { required: false, min: 0, max: 500 });
+            if (!bioCheck.ok) return res.status(400).json({ success: false, error: bioCheck.error });
+            updates.bio = bioCheck.value;
         }
-        if (updates.emergencyProfile && typeof updates.emergencyProfile !== 'object') {
-            return res.status(400).json({ success: false, error: 'emergencyProfile must be an object' });
+        if (updates.availability !== undefined) {
+            const availCheck = validateString(updates.availability, 'Availability', { required: false, min: 0, max: 300 });
+            if (!availCheck.ok) return res.status(400).json({ success: false, error: availCheck.error });
+            updates.availability = availCheck.value;
+        }
+        if (updates.allowStoryTagging !== undefined && typeof updates.allowStoryTagging !== 'boolean') {
+            return res.status(400).json({ success: false, error: 'allowStoryTagging must be a boolean' });
+        }
+        if (updates.interests !== undefined) {
+            if (!Array.isArray(updates.interests) || updates.interests.some((i) => typeof i !== 'string')) {
+                return res.status(400).json({ success: false, error: 'interests must be an array of strings' });
+            }
+            updates.interests = updates.interests.map((s) => s.trim()).filter(Boolean).slice(0, 30);
+        }
+        if (updates.skills !== undefined) {
+            if (!Array.isArray(updates.skills) || updates.skills.some((i) => typeof i !== 'string')) {
+                return res.status(400).json({ success: false, error: 'skills must be an array of strings' });
+            }
+            updates.skills = updates.skills.map((s) => s.trim()).filter(Boolean).slice(0, 30);
+        }
+        if (updates.emergencyProfile !== undefined) {
+            if (typeof updates.emergencyProfile !== 'object' || updates.emergencyProfile === null || Array.isArray(updates.emergencyProfile)) {
+                return res.status(400).json({ success: false, error: 'emergencyProfile must be an object' });
+            }
+            const ep = updates.emergencyProfile;
+            const sanitizedEp = {};
+            if (ep.availableForEmergencies !== undefined) {
+                if (typeof ep.availableForEmergencies !== 'boolean') {
+                    return res.status(400).json({ success: false, error: 'availableForEmergencies must be a boolean' });
+                }
+                sanitizedEp.availableForEmergencies = ep.availableForEmergencies;
+            }
+            if (ep.availabilityWindow !== undefined) {
+                if (!['anytime', 'weekdays', 'weekends'].includes(ep.availabilityWindow)) {
+                    return res.status(400).json({ success: false, error: 'Invalid availabilityWindow' });
+                }
+                sanitizedEp.availabilityWindow = ep.availabilityWindow;
+            }
+            if (ep.maxRadiusKm !== undefined) {
+                const rad = Number(ep.maxRadiusKm);
+                if (!Number.isFinite(rad) || rad < 1 || rad > 200) {
+                    return res.status(400).json({ success: false, error: 'maxRadiusKm must be between 1 and 200' });
+                }
+                sanitizedEp.maxRadiusKm = rad;
+            }
+            if (ep.remoteSupportOk !== undefined) {
+                if (typeof ep.remoteSupportOk !== 'boolean') {
+                    return res.status(400).json({ success: false, error: 'remoteSupportOk must be a boolean' });
+                }
+                sanitizedEp.remoteSupportOk = ep.remoteSupportOk;
+            }
+            updates.emergencyProfile = sanitizedEp;
         }
 
         const user = await User.findByIdAndUpdate(req.user.id, updates, {
@@ -456,18 +518,28 @@ exports.updateProfile = async (req, res) => {
 
         res.status(200).json({ success: true, data: user });
     } catch (err) {
-        res.status(400).json({ success: false, error: err.message });
+        return sendSafeError(res, err, 400);
     }
 };
 
-const sendTokenResponse = (user, statusCode, res) => {
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
-        expiresIn: process.env.JWT_EXPIRE
-    });
+exports.logout = async (req, res, next) => {
+    try {
+        const version = req.sessionVersion;
+        const filter = version === 0
+            ? { $or: [{ sessionVersion: 0 }, { sessionVersion: { $exists: false } }] }
+            : { sessionVersion: version };
+        await User.updateOne({ _id: req.user._id, ...filter }, { $inc: { sessionVersion: 1 } });
+        clearCookies(res);
+        res.status(200).json({ success: true });
+    } catch (err) {
+        next(err);
+    }
+};
 
+const sendTokenResponse = async (user, statusCode, res) => {
+    await issueSession(user, res);
     res.status(statusCode).json({
         success: true,
-        token,
         user: {
             id: user._id,
             name: user.name,

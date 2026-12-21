@@ -1,10 +1,16 @@
 const express = require('express');
 const dotenv = require('dotenv');
-const cors = require('cors');
+const path = require('node:path');
+const { trustedWrite, trustedOrigins, signingKey, lifetime } = require('./utils/session');
 const connectDB = require('./config/db');
 
 // Load env vars
 dotenv.config();
+
+// Validate session configuration before serving requests.
+signingKey();
+lifetime();
+trustedOrigins();
 
 // Connect to database
 connectDB();
@@ -36,12 +42,8 @@ app.use((req, res, next) => {
 // Body parser
 app.use(express.json());
 
-// Enable CORS
-app.use(cors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-}));
+// The browser and API share an origin in production and through the Vite proxy.
+app.use('/api', trustedWrite);
 
 // R5 – security event capture (§8.3.1). Must run before the routers.
 app.use(require('./middleware/securityMonitor').securityMonitor);

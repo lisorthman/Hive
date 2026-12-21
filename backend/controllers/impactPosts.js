@@ -8,6 +8,14 @@ const Notification = require('../models/Notification');
 const User = require('../models/User');
 const { recordAudit } = require('../utils/auditLog');
 const {
+    isValidObjectId,
+    validateString,
+    clampInt,
+    escapeRegex,
+    isSafeMediaUrl
+} = require('../utils/validation');
+const { sendSafeError } = require('../middleware/errorHandler');
+const {
     getVolunteerMissionIds,
     buildVolunteerVisibilityFilter,
     buildNgoVisibilityFilter,
@@ -97,11 +105,34 @@ exports.createImpactPost = async (req, res) => {
             visibility = 'public'
         } = req.body;
 
-        if (!title?.trim() || !description?.trim()) {
-            return res.status(400).json({ success: false, error: 'Title and description are required' });
+        const titleCheck = validateString(title, 'Title', { required: true, min: 1, max: 140 });
+        if (!titleCheck.ok) {
+            return res.status(400).json({ success: false, error: titleCheck.error });
+        }
+        const descCheck = validateString(description, 'Description', { required: true, min: 1, max: 5000 });
+        if (!descCheck.ok) {
+            return res.status(400).json({ success: false, error: descCheck.error });
         }
         if (!event && !eventInstance) {
             return res.status(400).json({ success: false, error: 'Attach an event or instance' });
+        }
+        if (event && !isValidObjectId(event)) {
+            return res.status(400).json({ success: false, error: 'Invalid event ID' });
+        }
+        if (eventInstance && !isValidObjectId(eventInstance)) {
+            return res.status(400).json({ success: false, error: 'Invalid event instance ID' });
+        }
+        if (!['public', 'community'].includes(visibility)) {
+            return res.status(400).json({ success: false, error: 'Invalid visibility' });
+        }
+        if (!Array.isArray(photos) || photos.some((p) => !isSafeMediaUrl(p))) {
+            return res.status(400).json({ success: false, error: 'photos must be an array of valid URLs' });
+        }
+        if (!Array.isArray(taggedVolunteers)) {
+            return res.status(400).json({ success: false, error: 'taggedVolunteers must be an array' });
+        }
+        if (!Array.isArray(hashtags)) {
+            return res.status(400).json({ success: false, error: 'hashtags must be an array' });
         }
 
         let mission = null;
@@ -135,6 +166,7 @@ exports.createImpactPost = async (req, res) => {
 
         const sanitizedTagged = [];
         for (const volunteerId of taggedVolunteers) {
+            if (!isValidObjectId(volunteerId)) continue;
             const vid = volunteerId.toString();
             if (!checkedInSet.has(vid)) continue;
             const volunteer = await User.findById(vid).select('allowStoryTagging role');
@@ -146,8 +178,8 @@ exports.createImpactPost = async (req, res) => {
             ngo: req.user.id,
             event: event || null,
             eventInstance: eventInstance || null,
-            title: title.trim(),
-            description: description.trim(),
+            title: titleCheck.value,
+            description: descCheck.value,
             photos: photos.slice(0, 10),
             taggedVolunteers: sanitizedTagged,
             hashtags: normalizeHashtags(hashtags),
@@ -258,28 +290,57 @@ exports.getImpactPosts = async (req, res) => {
             eventInstanceId,
             scope
         } = req.query;
-        const parsedLimit = Math.min(parseInt(limit, 10) || 15, 50);
+        const parsedLimit = clampInt(limit, { min: 1, max: 50, fallback: 15 });
 
         const query = { isDeleted: false };
         const andClauses = [];
 
-        if (ngo) query.ngo = ngo;
-        if (hashtag) query.hashtags = hashtag.replace(/^#/, '');
-        if (cursor) query.createdAt = { $lt: new Date(cursor) };
-        if (q?.trim()) {
+        if (ngo !== undefined) {
+            if (!isValidObjectId(ngo)) {
+                return res.status(400).json({ success: false, error: 'Invalid NGO ID' });
+            }
+            query.ngo = ngo;
+        }
+        if (typeof hashtag === 'string' && hashtag.trim()) {
+            query.hashtags = hashtag.trim().replace(/^#/, '');
+        }
+        if (cursor !== undefined) {
+            const cursorDate = new Date(cursor);
+            if (Number.isNaN(cursorDate.getTime())) {
+                return res.status(400).json({ success: false, error: 'Invalid cursor date' });
+            }
+            query.createdAt = { $lt: cursorDate };
+        }
+        if (typeof q === 'string' && q.trim()) {
+            const safeSearch = escapeRegex(q.trim().slice(0, 100));
             andClauses.push({
                 $or: [
-                    { title: { $regex: q.trim(), $options: 'i' } },
-                    { description: { $regex: q.trim(), $options: 'i' } }
+                    { title: { $regex: safeSearch, $options: 'i' } },
+                    { description: { $regex: safeSearch, $options: 'i' } }
                 ]
             });
         }
-        if (category?.trim()) query.hashtags = category;
+        if (typeof category === 'string' && category.trim()) {
+            query.hashtags = category.trim();
+        }
         if (featured === 'true') query.likesCount = { $gte: 10 };
-        if (eventId) query.event = eventId;
-        if (eventInstanceId) query.eventInstance = eventInstanceId;
+        if (eventId !== undefined) {
+            if (!isValidObjectId(eventId)) {
+                return res.status(400).json({ success: false, error: 'Invalid event ID' });
+            }
+            query.event = eventId;
+        }
+        if (eventInstanceId !== undefined) {
+            if (!isValidObjectId(eventInstanceId)) {
+                return res.status(400).json({ success: false, error: 'Invalid event instance ID' });
+            }
+            query.eventInstance = eventInstanceId;
+        }
 
-        if (volunteerId) {
+        if (volunteerId !== undefined) {
+            if (!isValidObjectId(volunteerId)) {
+                return res.status(400).json({ success: false, error: 'Invalid volunteer ID' });
+            }
             query.taggedVolunteers = volunteerId;
         }
 

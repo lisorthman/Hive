@@ -1,11 +1,9 @@
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { flagSecurityEvent } = require('./securityMonitor');
 
 // R5 (§8.3.1): every refusal below is flagged so securityMonitor logs why it happened.
 // The token itself is never logged, only the error name.
 
-// Protect routes
 exports.protect = async (req, res, next) => {
     let token;
 
@@ -47,7 +45,9 @@ exports.protect = async (req, res, next) => {
                 error: 'Your account has been suspended. Contact an administrator.'
             });
         }
-
+        if (user.role === 'admin' && !await touchAdminSession(session.jti)) return unauthorized();
+        req.user = user;
+        req.sessionVersion = session.version;
         next();
     } catch (err) {
         const reason = err.name === 'TokenExpiredError'

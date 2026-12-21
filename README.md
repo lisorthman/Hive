@@ -111,7 +111,7 @@ Hive/
 ## Getting started
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 22.12+
 - npm
 - MongoDB (local instance or [MongoDB Atlas](https://www.mongodb.com/atlas) URI)
 
@@ -126,8 +126,8 @@ Create `backend/.env`:
 
 ```env
 MONGO_URI=mongodb://127.0.0.1:27017/hive
-JWT_SECRET=your_jwt_secret_here
-JWT_EXPIRE=30d
+JWT_SECRET=<base64-encoded random 32-byte key>
+JWT_EXPIRE=1h
 PORT=5001
 NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
@@ -151,15 +151,19 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). The frontend expects the API at `http://127.0.0.1:5001/api` (see `frontend/src/lib/auth.ts`).
+Open [http://localhost:5173](http://localhost:5173). Vite proxies API requests and uploads to the local backend. Use localhost for the browser so it accepts the Secure session cookies during development.
 
-### Production build (frontend)
+### Session setup and production
+
+Use Node.js 22.12 or later. Generate the server signing key with:
 
 ```bash
-cd frontend
-npm run build
-npm run preview
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
+
+Set the output only in protected backend configuration. Existing browser sessions must sign in again after deployment. The API caps JWTs at one hour regardless of the configured lifetime.
+
+Build the frontend with `npm run build` in `frontend`. Start the backend with `NODE_ENV=production`, set `APP_ORIGIN` and `FRONTEND_URL` to the exact public HTTPS origin, and terminate TLS at the HTTPS reverse proxy. Express serves the built frontend and API from the same origin. The API test suite runs from `backend` with `npm test`.
 
 ## Main routes (UI)
 

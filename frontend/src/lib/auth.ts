@@ -1,8 +1,15 @@
-export const API_URL = 'http://127.0.0.1:5001/api';
+import { API_URL, apiFetch } from './session';
+
+export { API_URL };
+
+// One-time migration from the old bearer-token client.
+if (localStorage.getItem('token') !== null) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+}
 
 const authHeaders = (): HeadersInit => ({
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${localStorage.getItem('token') || ''}`
 });
 
 export const authService = {
@@ -10,7 +17,7 @@ export const authService = {
         const isFormData = userData instanceof FormData;
         const headers: HeadersInit = isFormData ? {} : { 'Content-Type': 'application/json' };
 
-        const response = await fetch(`${API_URL}/auth/register`, {
+        const response = await apiFetch(`${API_URL}/auth/register`, {
             method: 'POST',
             headers: headers,
             body: isFormData ? userData : JSON.stringify(userData),
@@ -22,8 +29,7 @@ export const authService = {
             throw new Error(data.error || 'Something went wrong');
         }
 
-        if (data.token) {
-            localStorage.setItem('token', data.token);
+        if (data.user) {
             localStorage.setItem('user', JSON.stringify(data.user));
         }
 
@@ -32,7 +38,7 @@ export const authService = {
 
     async login(credentials: any) {
         try {
-            const response = await fetch(`${API_URL}/auth/login`, {
+            const response = await apiFetch(`${API_URL}/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(credentials),
@@ -50,8 +56,7 @@ export const authService = {
                 throw err;
             }
 
-            if (data.token) {
-                localStorage.setItem('token', data.token);
+            if (data.user) {
                 localStorage.setItem('user', JSON.stringify(data.user));
             }
 
@@ -65,14 +70,14 @@ export const authService = {
     },
 
     async verifyEmail(token: string) {
-        const response = await fetch(`${API_URL}/auth/verify-email/${token}`);
+        const response = await apiFetch(`${API_URL}/auth/verify-email/${token}`);
         const data = await response.json();
         if (!data.success) throw new Error(data.error);
         return data;
     },
 
     async resendVerification(email: string) {
-        const response = await fetch(`${API_URL}/auth/resend-verification`, {
+        const response = await apiFetch(`${API_URL}/auth/resend-verification`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email })
@@ -83,7 +88,7 @@ export const authService = {
     },
 
     async getMe() {
-        const response = await fetch(`${API_URL}/auth/me`, { headers: authHeaders() });
+        const response = await apiFetch(`${API_URL}/auth/me`, { headers: authHeaders() });
         const data = await response.json();
         if (!data.success) throw new Error(data.error);
         const user = {
@@ -118,7 +123,7 @@ export const authService = {
             remoteSupportOk?: boolean;
         };
     }) {
-        const response = await fetch(`${API_URL}/auth/profile`, {
+        const response = await apiFetch(`${API_URL}/auth/profile`, {
             method: 'PUT',
             headers: authHeaders(),
             body: JSON.stringify(profile)
@@ -143,8 +148,9 @@ export const authService = {
         return user;
     },
 
-    logout() {
-        localStorage.removeItem('token');
+    async logout() {
+        const response = await apiFetch(API_URL + '/auth/logout', { method: 'POST' });
+        if (!response.ok && response.status !== 401) throw new Error('Sign-out failed. Please try again.');
         localStorage.removeItem('user');
     },
 
@@ -154,10 +160,6 @@ export const authService = {
     },
 
     isAuthenticated() {
-        return !!(this.getToken() && this.getCurrentUser());
-    },
-
-    getToken() {
-        return localStorage.getItem('token');
+        return !!this.getCurrentUser();
     }
 };

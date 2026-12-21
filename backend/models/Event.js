@@ -10,7 +10,9 @@ const eventSchema = new mongoose.Schema({
     },
     description: {
         type: String,
-        required: [true, 'Please add a description']
+        required: [true, 'Please add a description'],
+        trim: true,
+        maxlength: [5000, 'Description cannot exceed 5000 characters']
     },
     organization: {
         type: mongoose.Schema.ObjectId,
@@ -28,7 +30,9 @@ const eventSchema = new mongoose.Schema({
     location: {
         name: {
             type: String,
-            required: [true, 'Please add a location name']
+            required: [true, 'Please add a location name'],
+            trim: true,
+            maxlength: [200, 'Location name cannot exceed 200 characters']
         },
         coordinates: {
             type: [Number], // [longitude, latitude]
@@ -46,7 +50,9 @@ const eventSchema = new mongoose.Schema({
     },
     capacity: {
         type: Number,
-        required: [true, 'Please add capacity']
+        required: [true, 'Please add capacity'],
+        min: [1, 'Capacity must be at least 1'],
+        max: [100000, 'Capacity cannot exceed 100000']
     },
     useShiftSlots: {
         type: Boolean,
@@ -92,8 +98,8 @@ const eventSchema = new mongoose.Schema({
             default: 'other'
         },
         responseDeadline: { type: Date, default: null },
-        affectedAreaName: { type: String, default: '' },
-        radiusKm: { type: Number, default: 25 },
+        affectedAreaName: { type: String, trim: true, maxlength: 200, default: '' },
+        radiusKm: { type: Number, default: 25, min: 1, max: 500 },
         immediateNeeds: [{ type: String, trim: true }],
         requiredSkills: [{ type: String, trim: true }],
         deploymentMode: {

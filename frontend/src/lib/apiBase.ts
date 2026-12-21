@@ -4,7 +4,11 @@ import { API_URL } from './auth';
 export const API_ORIGIN = API_URL.replace(/\/api\/?$/, '');
 
 export function resolveUploadUrl(url: string): string {
-    if (!url) return '';
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    return `${API_ORIGIN}${url.startsWith('/') ? url : `/${url}`}`;
+    if (!url || typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+    if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
+        return `${API_ORIGIN}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`;
+    }
+    return '';
 }

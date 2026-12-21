@@ -1,8 +1,7 @@
-import { API_URL, authService } from './auth';
+import { API_URL, apiFetch } from './session';
 
 const authHeaders = (): HeadersInit => ({
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${authService.getToken()}`
 });
 
 export type BroadcastOptions = {
@@ -17,7 +16,7 @@ export type BroadcastOptions = {
 
 export const crisisService = {
     async getMap() {
-        const response = await fetch(`${API_URL}/crisis/map`);
+        const response = await apiFetch(`${API_URL}/crisis/map`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Failed to load crisis map');
         return data.data;
@@ -30,7 +29,7 @@ export const crisisService = {
                 if (v !== undefined && v !== '') qs.set(k, String(v));
             });
         }
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_URL}/crisis/${eventId}/matched-volunteers?${qs.toString()}`,
             { headers: authHeaders() }
         );
@@ -40,7 +39,7 @@ export const crisisService = {
     },
 
     async broadcastAlert(eventId: string, options: BroadcastOptions = {}) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/alert`, {
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/alert`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify(options)
@@ -55,7 +54,7 @@ export const crisisService = {
         crisisStatus: 'active' | 'stand_down' | 'resolved',
         message?: string
     ) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/status`, {
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/status`, {
             method: 'PUT',
             headers: authHeaders(),
             body: JSON.stringify({ crisisStatus, message })
@@ -66,14 +65,14 @@ export const crisisService = {
     },
 
     async getUpdates(eventId: string) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/updates`);
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/updates`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Failed to load updates');
         return data.data;
     },
 
     async createUpdate(eventId: string, message: string, isPinned = false) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/updates`, {
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/updates`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ message, isPinned, notifyVolunteers: true })
@@ -84,7 +83,7 @@ export const crisisService = {
     },
 
     async getAnalytics(eventId: string) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/analytics`, {
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/analytics`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -93,7 +92,7 @@ export const crisisService = {
     },
 
     async getImpactDraft(eventId: string) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/impact-draft`, {
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/impact-draft`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -102,14 +101,14 @@ export const crisisService = {
     },
 
     async getSummary(eventId: string) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/summary`);
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/summary`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Failed to load summary');
         return data.data;
     },
 
     async getAdminOverview() {
-        const response = await fetch(`${API_URL}/crisis/admin/overview`, {
+        const response = await apiFetch(`${API_URL}/crisis/admin/overview`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -118,7 +117,7 @@ export const crisisService = {
     },
 
     async getResources(eventId: string) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/resources`, {
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/resources`, {
             headers: authHeaders()
         });
         const data = await response.json();
@@ -130,7 +129,7 @@ export const crisisService = {
         eventId: string,
         payload: { item: string; quantityNeeded: number; unit?: string; priority?: string }
     ) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/resources`, {
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/resources`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify(payload)
@@ -141,7 +140,7 @@ export const crisisService = {
     },
 
     async pledgeResource(resourceId: string, quantity: number, note?: string) {
-        const response = await fetch(`${API_URL}/crisis/resources/${resourceId}/pledge`, {
+        const response = await apiFetch(`${API_URL}/crisis/resources/${resourceId}/pledge`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ quantity, note })
@@ -152,7 +151,7 @@ export const crisisService = {
     },
 
     async invitePartner(eventId: string, partnerEmail: string) {
-        const response = await fetch(`${API_URL}/crisis/${eventId}/partners`, {
+        const response = await apiFetch(`${API_URL}/crisis/${eventId}/partners`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ partnerEmail })
@@ -163,7 +162,7 @@ export const crisisService = {
     },
 
     async respondPartnerInvite(eventId: string, response: 'accepted' | 'declined') {
-        const res = await fetch(`${API_URL}/crisis/${eventId}/partners/respond`, {
+        const res = await apiFetch(`${API_URL}/crisis/${eventId}/partners/respond`, {
             method: 'PUT',
             headers: authHeaders(),
             body: JSON.stringify({ response })
@@ -174,7 +173,7 @@ export const crisisService = {
     },
 
     async createEmergencyMission(payload: any) {
-        const response = await fetch(`${API_URL}/events`, {
+        const response = await apiFetch(`${API_URL}/events`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ ...payload, missionMode: 'emergency' })

@@ -1,4 +1,4 @@
-import { API_URL } from './auth';
+import { API_URL, apiFetch } from './session';
 
 // ── R5: security event logging & monitoring (Policy §8) ────────────────────
 export const SECURITY_EVENT_TYPES = [
@@ -164,17 +164,14 @@ export const adminService = {
 
     /**
      * Open an NGO verification document (admin only).
-     * The PDF is fetched with the admin's token and shown from a temporary blob URL,
+     * The PDF is fetched with the admin's session cookie and shown from a temporary blob URL,
      * so there is no public link to the file.
      */
     async openNgoDocument(ngoId: string) {
         // Open the tab during the click so pop-up blockers allow it.
         const tab = window.open('', '_blank');
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/admin/ngos/${encodeURIComponent(ngoId)}/document`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const response = await apiFetch(`${API_URL}/admin/ngos/${encodeURIComponent(ngoId)}/document`);
             if (!response.ok) {
                 let message = 'Could not open document';
                 try {
@@ -195,34 +192,23 @@ export const adminService = {
     },
 
     async getStats() {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/admin/stats`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_URL}/admin/stats`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         return data.data;
     },
 
     async getUsers(role?: string) {
-        const token = localStorage.getItem('token');
         const query = role ? `?role=${role}` : '';
-        const response = await fetch(`${API_URL}/admin/users${query}`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_URL}/admin/users${query}`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         return data.data;
     },
 
     async getNGOs(status?: string) {
-        const token = localStorage.getItem('token');
         const query = status ? `?status=${status}` : '';
-        const response = await fetch(`${API_URL}/admin/ngos${query}`, {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        });
+        const response = await apiFetch(`${API_URL}/admin/ngos${query}`);
 
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
@@ -230,11 +216,9 @@ export const adminService = {
     },
 
     async updateNGOStatus(id: string, status: 'verified' | 'rejected' | 'pending') {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/admin/ngo-status/${id}`, {
+        const response = await apiFetch(`${API_URL}/admin/ngo-status/${id}`, {
             method: 'PUT',
             headers: {
-                'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ status })
@@ -246,11 +230,9 @@ export const adminService = {
     },
 
     async updateUserAccountStatus(id: string, status: 'active' | 'suspended') {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/admin/users/${id}/account-status`, {
+        const response = await apiFetch(`${API_URL}/admin/users/${id}/account-status`, {
             method: 'PUT',
             headers: {
-                Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ status })
@@ -261,10 +243,8 @@ export const adminService = {
     },
 
     async removeUser(id: string) {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/admin/users/${id}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` }
+        const response = await apiFetch(`${API_URL}/admin/users/${id}`, {
+            method: 'DELETE'
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
@@ -272,12 +252,7 @@ export const adminService = {
     },
 
     async getAuditLogs(limit = 50) {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/admin/audit-logs?limit=${limit}`, {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        });
+        const response = await apiFetch(`${API_URL}/admin/audit-logs?limit=${limit}`);
 
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
@@ -285,21 +260,16 @@ export const adminService = {
     },
 
     async getOpenImpactReports() {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/impact-posts/reports/open`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_URL}/impact-posts/reports/open`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         return data.data;
     },
 
     async resolveImpactReport(id: string, status: 'resolved' | 'dismissed') {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_URL}/impact-posts/reports/${id}`, {
+        const response = await apiFetch(`${API_URL}/impact-posts/reports/${id}`, {
             method: 'PUT',
             headers: {
-                Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ status })

@@ -12,6 +12,8 @@ const {
 const { matchCrisisVolunteers } = require('../utils/matchCrisisVolunteers');
 const { computeCrisisAnalytics, buildCrisisImpactDraft } = require('../utils/crisisAnalytics');
 const { recordAudit } = require('../utils/auditLog');
+const { isValidObjectId, validateString, clampInt, clampNumber } = require('../utils/validation');
+const { sendSafeError } = require('../middleware/errorHandler');
 
 const activeCrisisFilter = {
     missionMode: 'emergency',
@@ -66,6 +68,9 @@ exports.getCrisisMap = async (req, res) => {
 // @route   GET /api/crisis/:eventId/matched-volunteers
 exports.getMatchedVolunteers = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.eventId)) {
+            return res.status(400).json({ success: false, error: 'Invalid event ID' });
+        }
         const mission = await Event.findById(req.params.eventId);
         const access = assertMissionAccess(mission, req.user);
         if (!access.ok) {
@@ -74,14 +79,19 @@ exports.getMatchedVolunteers = async (req, res) => {
 
         const options = {
             skillsOnly: req.query.skillsOnly === 'true',
-            maxRadiusKm: req.query.maxRadiusKm ? parseFloat(req.query.maxRadiusKm) : undefined,
-            targetSkills: req.query.skills
-                ? String(req.query.skills)
-                      .split(',')
-                      .map((s) => s.trim())
-                      .filter(Boolean)
-                : undefined,
-            limit: req.query.limit ? parseInt(req.query.limit, 10) : 50
+            maxRadiusKm:
+                req.query.maxRadiusKm !== undefined
+                    ? clampNumber(req.query.maxRadiusKm, { min: 1, max: 500, fallback: undefined })
+                    : undefined,
+            targetSkills:
+                typeof req.query.skills === 'string' && req.query.skills.trim()
+                    ? req.query.skills
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean)
+                          .slice(0, 20)
+                    : undefined,
+            limit: clampInt(req.query.limit, { min: 1, max: 100, fallback: 50 })
         };
 
         const ranked = await matchCrisisVolunteers(mission, options);
@@ -107,20 +117,36 @@ exports.getMatchedVolunteers = async (req, res) => {
 // @route   POST /api/crisis/:eventId/alert
 exports.broadcastCrisisAlert = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.eventId)) {
+            return res.status(400).json({ success: false, error: 'Invalid event ID' });
+        }
         const mission = await Event.findById(req.params.eventId);
         const access = assertMissionAccess(mission, req.user);
         if (!access.ok) {
             return res.status(access.status).json({ success: false, error: access.error });
         }
 
+        if (req.body.message !== undefined && typeof req.body.message !== 'string') {
+            return res.status(400).json({ success: false, error: 'message must be a string' });
+        }
+        if (req.body.targetSkills !== undefined && (!Array.isArray(req.body.targetSkills) || req.body.targetSkills.some((s) => typeof s !== 'string'))) {
+            return res.status(400).json({ success: false, error: 'targetSkills must be an array of strings' });
+        }
+
         const options = {
             skillsOnly: req.body.skillsOnly === true,
-            maxRadiusKm: req.body.maxRadiusKm,
-            targetSkills: req.body.targetSkills,
-            minScore: req.body.minScore,
-            limit: req.body.limit,
+            maxRadiusKm:
+                req.body.maxRadiusKm !== undefined
+                    ? clampNumber(req.body.maxRadiusKm, { min: 1, max: 500, fallback: undefined })
+                    : undefined,
+            targetSkills: req.body.targetSkills ? req.body.targetSkills.map((s) => s.trim()).filter(Boolean).slice(0, 20) : undefined,
+            minScore:
+                req.body.minScore !== undefined
+                    ? clampNumber(req.body.minScore, { min: 0, max: 100, fallback: undefined })
+                    : undefined,
+            limit: clampInt(req.body.limit, { min: 1, max: 200, fallback: 50 }),
             enforceRadius: req.body.enforceRadius === true,
-            message: req.body.message
+            message: typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 500) : undefined
         };
 
         const result = await sendCrisisAlerts(mission, req.user, options);
@@ -292,9 +318,13 @@ exports.getCrisisUpdates = async (req, res) => {
 // @route   POST /api/crisis/:eventId/updates
 exports.createCrisisUpdate = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.eventId)) {
+            return res.status(400).json({ success: false, error: 'Invalid event ID' });
+        }
         const { message, isPinned, notifyVolunteers } = req.body;
-        if (!message?.trim()) {
-            return res.status(400).json({ success: false, error: 'message is required' });
+        const msgCheck = validateString(message, 'message', { required: true, min: 1, max: 500 });
+        if (!msgCheck.ok) {
+            return res.status(400).json({ success: false, error: msgCheck.error });
         }
 
         const mission = await Event.findById(req.params.eventId);
@@ -306,7 +336,7 @@ exports.createCrisisUpdate = async (req, res) => {
         const update = await CrisisUpdate.create({
             event: mission._id,
             author: req.user.id,
-            message: message.trim().slice(0, 500),
+            message: msgCheck.value,
             isPinned: isPinned === true
         });
 
@@ -367,9 +397,18 @@ exports.getCrisisImpactDraft = async (req, res) => {
 // @route   POST /api/crisis/:eventId/partners
 exports.invitePartnerNgo = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.eventId)) {
+            return res.status(400).json({ success: false, error: 'Invalid event ID' });
+        }
         const { ngoId, partnerEmail } = req.body;
         if (!ngoId && !partnerEmail) {
             return res.status(400).json({ success: false, error: 'ngoId or partnerEmail is required' });
+        }
+        if (ngoId && !isValidObjectId(ngoId)) {
+            return res.status(400).json({ success: false, error: 'Invalid ngoId' });
+        }
+        if (partnerEmail !== undefined && typeof partnerEmail !== 'string') {
+            return res.status(400).json({ success: false, error: 'partnerEmail must be a string' });
         }
 
         const mission = await Event.findById(req.params.eventId);

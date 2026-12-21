@@ -4,12 +4,15 @@ const bcrypt = require('bcryptjs');
 const userSchema = new mongoose.Schema({
     name: {
         type: String,
-        required: [true, 'Please add a name']
+        required: [true, 'Please add a name'],
+        trim: true,
+        maxlength: [100, 'Name cannot exceed 100 characters']
     },
     email: {
         type: String,
         required: [true, 'Please add an email'],
         unique: true,
+        maxlength: [254, 'Email cannot exceed 254 characters'],
         match: [
             /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
             'Please add a valid email'
@@ -100,11 +103,15 @@ loginLockedUntil: {
             return this.role !== 'volunteer';
         }
     },
+    sessionVersion: { type: Number, default: 0 },
     emailVerificationToken: String,
     emailVerificationExpire: Date
 });
 
 userSchema.pre('save', function () {
+    if (!this.isNew && ['password', 'role', 'accountStatus'].some(field => this.isModified(field))) {
+        this.$inc('sessionVersion', 1);
+    }
     if (this.email) {
         this.email = this.email.trim().toLowerCase();
     }
