@@ -36,3 +36,8 @@ backend/private/*
 
 # Course material (not part of the app)
 lec/
+
+# Security scanning generated files
+.scannerwork/
+.sonar/
+coverage/

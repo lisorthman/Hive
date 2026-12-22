@@ -1,0 +1,11 @@
+{
+  "name": "hive",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "security:test": "npm --prefix backend test",
+    "security:build": "npm --prefix frontend run build",
+    "security:scan": "npx --yes @sonar/scan@5.1.0 -Dsonar.qualitygate.wait=true",
+    "security:check": "npm run security:test && npm run security:build && npm run security:scan"
+  }
+}
