@@ -1,70 +1,104 @@
 const User = require('../models/User');
-const { flagSecurityEvent } = require('./securityMonitor');
 
-// R5 (§8.3.1): every refusal below is flagged so securityMonitor logs why it happened.
-// The token itself is never logged, only the error name.
+const {
+    readSession,
+    touchAdminSession
+} = require('../utils/session');
+
+const {
+    flagSecurityEvent
+} = require('./securityMonitor');
 
 exports.protect = async (req, res, next) => {
-    let token;
+    res.set('Cache-Control', 'no-store');
 
-    if (
-        req.headers.authorization &&
-        req.headers.authorization.startsWith('Bearer')
-    ) {
-        // Set token from Bearer token in header
-        token = req.headers.authorization.split(' ')[1];
-    }
-
-    // Make sure token exists
-    if (!token) {
-        flagSecurityEvent(res, { eventType: 'auth_required', outcome: 'denied', reason: 'missing_token' });
-        return res.status(401).json({
-            success: false,
-            error: 'Not authorized to access this route'
-        });
-    }
-
-    try {
-        // Verify token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        req.user = await User.findById(decoded.id);
-
-        if (!req.user) {
-            flagSecurityEvent(res, { eventType: 'auth_required', outcome: 'denied', reason: 'unknown_user' });
-            return res.status(401).json({
-                success: false,
-                error: 'Not authorized to access this route'
-            });
-        }
-
-        if (req.user.accountStatus === 'suspended') {
-            flagSecurityEvent(res, { eventType: 'access_denied', outcome: 'denied', reason: 'account_suspended' });
-            return res.status(403).json({
-                success: false,
-                error: 'Your account has been suspended. Contact an administrator.'
-            });
-        }
-        if (user.role === 'admin' && !await touchAdminSession(session.jti)) return unauthorized();
-        req.user = user;
-        req.sessionVersion = session.version;
-        next();
-    } catch (err) {
-        const reason = err.name === 'TokenExpiredError'
-            ? 'expired_token'
-            : (err.name === 'JsonWebTokenError' || err.name === 'NotBeforeError')
-                ? 'invalid_token'
-                : 'auth_check_error';
+    const unauthorized = (reason) => {
         flagSecurityEvent(res, {
             eventType: 'auth_required',
             outcome: 'denied',
-            reason,
-            details: { errorName: err.name }
+            reason
         });
+
         return res.status(401).json({
             success: false,
-            error: 'Not authorized to access this route'
+            error: 'Please sign in again'
         });
+    };
+
+    try {
+        let failureReason = 'invalid_token';
+
+const session = readSession(req, (reason) => {
+    failureReason = reason;
+});
+
+if (!session) {
+    return unauthorized(failureReason);
+}
+
+        // CSRF protection
+        if (
+            !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+            req.get('X-CSRF-Token') !== session.csrf
+        ) {
+            flagSecurityEvent(res, {
+                eventType: 'access_denied',
+                outcome: 'denied',
+                reason: 'invalid_csrf_token'
+            });
+
+            return res.status(403).json({
+                success: false,
+                error: 'Invalid CSRF token'
+            });
+        }
+
+        const user = await User.findById(session.id);
+
+        if (!user) {
+            return unauthorized('unknown_user');
+        }
+
+        // Check whether the session has been revoked
+        if ((user.sessionVersion ?? 0) !== session.version) {
+            return unauthorized('session_revoked');
+        }
+
+        // Check account suspension
+        if (user.accountStatus === 'suspended') {
+            flagSecurityEvent(res, {
+                eventType: 'access_denied',
+                outcome: 'denied',
+                reason: 'account_suspended'
+            });
+
+            return res.status(403).json({
+                success: false,
+                error: 'Your account has been suspended.'
+            });
+        }
+
+        // Check administrator session timeout
+        if (
+            user.role === 'admin' &&
+            !await touchAdminSession(session.jti)
+        ) {
+            return unauthorized('admin_session_expired');
+        }
+
+        req.user = user;
+        req.sessionVersion = session.version;
+
+        next();
+
+    } catch (err) {
+        flagSecurityEvent(res, {
+            eventType: 'auth_required',
+            outcome: 'error',
+            reason: 'auth_check_error'
+        });
+
+        next(err);
     }
 };
 
