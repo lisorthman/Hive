@@ -51,6 +51,25 @@ exports.register = async (req, res) => {
             });
         }
         const email = req.body.email.trim().toLowerCase();
+        const nameCheck = validateString(name, 'Name', {
+    required: true,
+    min: 1,
+    max: 100
+});
+
+if (!nameCheck.ok) {
+    return res.status(400).json({
+        success: false,
+        error: nameCheck.error
+    });
+}
+
+if (!email || email.length > 254) {
+    return res.status(400).json({
+        success: false,
+        error: 'Please provide a valid email address'
+    });
+}
 
         // R5 (§8.3.1): an attempt to self-register as admin is a privilege-escalation attempt.
         // The role is still downgraded to volunteer below; this only records the attempt.

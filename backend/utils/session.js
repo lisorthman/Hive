@@ -73,15 +73,44 @@ async function issueSession(user, res) {
     res.cookie(CSRF, csrf, { ...cookieOptions, maxAge: seconds * 1000 });
 }
 
-function readSession(req) {
+function readSession(req, onFailure = () => {}) {
     const token = cookieValue(req.headers.cookie, COOKIE);
-    if (!token) return null;
+
+    if (!token) {
+        onFailure('missing_token');
+        return null;
+    }
+
     try {
-        const claims = jwt.verify(token, signingKey(), { algorithms: ['HS256'], audience: 'hive-browser', maxAge: '1h' });
-        if (!claims.jti || !claims.exp || !claims.csrf || !Number.isInteger(claims.version)) return null;
+        const claims = jwt.verify(token, signingKey(), {
+            algorithms: ['HS256'],
+            audience: 'hive-browser',
+            maxAge: '1h'
+        });
+
+        if (
+            !claims.jti ||
+            !claims.exp ||
+            !claims.csrf ||
+            !Number.isInteger(claims.version)
+        ) {
+            onFailure('invalid_token');
+            return null;
+        }
+
         return claims;
+
     } catch (err) {
-        if (err instanceof jwt.JsonWebTokenError) return null;
+        if (err instanceof jwt.TokenExpiredError) {
+            onFailure('expired_token');
+            return null;
+        }
+
+        if (err instanceof jwt.JsonWebTokenError) {
+            onFailure('invalid_token');
+            return null;
+        }
+
         throw err;
     }
 }

@@ -12,7 +12,7 @@
  * account lockout writes (MongoDB update pipelines) are simulated in memory, and
  * the Have I Been Pwned lookup is stubbed so no network call is made.
  */
-process.env.JWT_SECRET = 'r5-test-secret';
+process.env.JWT_SECRET = require('node:crypto').randomBytes(32).toString('base64');
 process.env.JWT_EXPIRE = '1h';
 delete process.env.SECURITY_ALERT_THRESHOLD;
 delete process.env.SECURITY_ALERT_WINDOW_MINUTES;
@@ -118,7 +118,62 @@ const fakeLockoutReset = async (filter) => {
     return { matchedCount: 1 };
 };
 
-const tokenFor = (id) => `Bearer ${jwt.sign({ id }, process.env.JWT_SECRET)}`;
+const { issueSession, signingKey, AdminSession } = require('../utils/session');
+
+const sessionRows = new Map();
+const originalCreate = AdminSession.create;
+const originalUpdate = AdminSession.findOneAndUpdate;
+
+before(() => {
+    AdminSession.create = async row => {
+        sessionRows.set(row._id, row);
+        return row;
+    };
+
+    AdminSession.findOneAndUpdate = async (query, update) => {
+        const row = sessionRows.get(query._id);
+
+        if (!row ||
+            row.expiresAt <= query.expiresAt.$gt ||
+            row.lastActive <= query.lastActive.$gt) {
+            return null;
+        }
+
+        if (update.$max.lastActive > row.lastActive) {
+            row.lastActive = update.$max.lastActive;
+        }
+
+        return row;
+    };
+});
+
+after(() => {
+    AdminSession.create = originalCreate;
+    AdminSession.findOneAndUpdate = originalUpdate;
+    sessionRows.clear();
+});
+
+async function sessionHeaders(id) {
+    const cookies = {};
+
+    await issueSession(users[id], {
+        set() {},
+        cookie(name, value) {
+            cookies[name] = value;
+        }
+    });
+
+    return {
+        Cookie: Object.entries(cookies)
+            .map(([k, v]) => k + '=' + v)
+            .join('; '),
+        'X-CSRF-Token': cookies['__Host-hive_csrf']
+    };
+}
+
+const rawCookie = value => ({
+    Cookie: '__Host-hive_session=' + value
+});
 
 const fake = createFakeSecurityStore();
 const events = () => fake.docs('SecurityEvent');
@@ -185,6 +240,7 @@ beforeEach(async () => {
     await flush();
     fake.reset();
     resetR1State();
+    sessionRows.clear();
 });
 
 const login = (email, password) => fetch(`${baseUrl}/api/auth/login`, {
@@ -193,10 +249,10 @@ const login = (email, password) => fetch(`${baseUrl}/api/auth/login`, {
     body: JSON.stringify({ email, password })
 });
 
-const api = (path, { method = 'GET', auth, body } = {}) => fetch(`${baseUrl}${path}`, {
+const api = async (path, { method = 'GET', auth, body } = {}) => fetch(`${baseUrl}${path}`, {
     method,
     headers: {
-        ...(auth ? { Authorization: auth } : {}),
+        ...(typeof auth === 'string' ? await sessionHeaders(auth) : (auth || {})),
         ...(body ? { 'Content-Type': 'application/json' } : {})
     },
     body: body ? JSON.stringify(body) : undefined
@@ -281,7 +337,7 @@ describe('R5: authentication events are logged', () => {
         const secretPassword = 'Sup3r-Secret-Pa55!';
         const forged = 'eyJhbGciOiJIUzI1NiJ9.eyJpZCI6ImZvcmdlZCJ9.forged-signature-value';
         await login('alex@volunteer.com', secretPassword);
-        await api('/api/admin/stats', { auth: `Bearer ${forged}` });
+        await api('/api/admin/stats', { auth: rawCookie(forged) });
         await settle();
         const dump = JSON.stringify(events());
         assert.ok(!dump.includes(secretPassword));
@@ -292,9 +348,18 @@ describe('R5: authentication events are logged', () => {
 
     test('missing token is logged but not counted; forged/expired tokens are counted', async () => {
         await api('/api/admin/stats');
-        await api('/api/admin/stats', { auth: 'Bearer not-a-real-token' });
-        const expired = jwt.sign({ id: IDS.alex, exp: Math.floor(Date.now() / 1000) - 60 }, process.env.JWT_SECRET);
-        await api('/api/admin/stats', { auth: `Bearer ${expired}` });
+        await api('/api/admin/stats', { auth: rawCookie('not-a-real-token') });
+        const expired = jwt.sign({
+            id: IDS.alex,
+            version: 0,
+            csrf: 'test-only'
+        }, signingKey(), {
+            algorithm: 'HS256',
+            audience: 'hive-browser',
+            jwtid: require('node:crypto').randomUUID(),
+            expiresIn: -60
+        });
+        await api('/api/admin/stats', { auth: rawCookie(expired) });
         await settle();
         const [missing, invalid, exp] = ofType('auth_required');
         assert.equal(missing.reason, 'missing_token');
@@ -307,7 +372,7 @@ describe('R5: authentication events are logged', () => {
     });
 
     test('403 role refusal is logged with the required roles', async () => {
-        const res = await api('/api/admin/stats', { auth: tokenFor(IDS.alex) });
+        const res = await api('/api/admin/stats', { auth: IDS.alex });
         assert.equal(res.status, 403);
         await settle();
         const e = lastEvent();
@@ -378,7 +443,7 @@ describe('R5: rejected uploads are logged', () => {
         form.append('photos', new Blob(['not an image'], { type: 'text/plain' }), 'notes.txt');
         const res = await fetch(`${baseUrl}/api/impact-posts/upload-photos`, {
             method: 'POST',
-            headers: { Authorization: tokenFor(IDS.ngoVerified) },
+            headers: await sessionHeaders(IDS.ngoVerified),
             body: form
         });
         assert.equal(res.status, 400);
@@ -391,12 +456,12 @@ describe('R5: rejected uploads are logged', () => {
         assert.equal(e.userId, IDS.ngoVerified);
     });
 
-    const uploadPhoto = (contents, type, fileName) => {
+    const uploadPhoto = async (contents, type, fileName) => {
         const form = new FormData();
         form.append('photos', new Blob([contents], { type }), fileName);
         return fetch(`${baseUrl}/api/impact-posts/upload-photos`, {
             method: 'POST',
-            headers: { Authorization: tokenFor(IDS.ngoVerified) },
+            headers: await sessionHeaders(IDS.ngoVerified),
             body: form
         });
     };
@@ -688,10 +753,10 @@ describe('R5: append-only storage and retention', () => {
 
 // ── 6. Admin API (§8.3.6, §8.3.7) ────────────────────────────────────────
 describe('R5: admin security API', () => {
-    const admin = tokenFor(IDS.admin1);
+    const admin = IDS.admin1;
 
     test('a volunteer gets 403 and the refusal is logged', async () => {
-        const res = await api('/api/admin/security-events', { auth: tokenFor(IDS.alex) });
+        const res = await api('/api/admin/security-events', { auth: IDS.alex });
         assert.equal(res.status, 403);
         await settle();
         const e = lastEvent();
